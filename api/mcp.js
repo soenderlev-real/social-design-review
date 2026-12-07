@@ -32,6 +32,9 @@ import { referencesForConcept } from '../src/data/bibliography.js';
 
 const DIMENSION_IDS = CONCEPTS.map(c => c.id);
 const GROUP_IDS = FRAMEWORK_REFERENCE.map(g => g.id);
+// Counted, not written down: the regulatory group grew from 7 to 8 and the
+// hardcoded figure in this description would have gone quietly stale.
+const GROUP_SIZE = Object.fromEntries(FRAMEWORK_REFERENCE.map(g => [g.id, g.items.length]));
 const COUNTRIES = [...new Set(REBUILD_DIRECTORY.map(e => e.country))].sort();
 const CATEGORIES = [...new Set(REBUILD_DIRECTORY.flatMap(e => e.categories))].sort();
 
@@ -83,7 +86,7 @@ const handler = createMcpHandler(
       {
         title: 'List a reference group',
         description:
-          'The framework\'s three cross-cutting lenses: "finitude" (10 principles for designing things that end), "ui-patterns" (5 interface patterns), "regulatory" (7 EU instruments — DSA, GDPR, AI Act and others, read as design constraints). Omit the group to list all three.',
+          `The framework's three cross-cutting lenses: "finitude" (${GROUP_SIZE.finitude} principles for designing things that end), "ui-patterns" (${GROUP_SIZE['ui-patterns']} interface patterns), "regulatory" (${GROUP_SIZE.regulatory} EU instruments — DSA, GDPR, AI Act, the proposed Digital Fairness Act and others, read as design constraints). Omit the group to list all three.`,
         inputSchema: z.object({
           group: z.enum(GROUP_IDS).optional().describe('Omit to list all three groups'),
         }),

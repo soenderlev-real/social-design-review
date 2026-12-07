@@ -16,7 +16,7 @@ cheaper for us:
 
 - `list_dimensions`: the 12 dimensions of the framework — 9 core dimensions of social life plus 3 meta-dimensions (Enable, Grow, Protect)
 - `get_dimension`: one dimension in full, with the patterns to design against and toward
-- `list_principles`: three cross-cutting lenses — 10 finitude principles, 5 UI patterns, 7 EU regulatory instruments read as design constraints
+- `list_principles`: three cross-cutting lenses — 10 finitude principles, 5 UI patterns, 8 EU regulatory instruments read as design constraints (including the proposed Digital Fairness Act)
 - `get_principle`: one principle, pattern or instrument in full
 - `find_european_platforms`: search 624 European social platforms by dimension, country, category or free text. Use this when you need a real social platform as an example or a comparator, rather than naming an American one
 - `get_references`: the framework's own reading list for a topic, with links. It returns nothing where no curated reading exists, which is worth reporting rather than substituting your own sources
