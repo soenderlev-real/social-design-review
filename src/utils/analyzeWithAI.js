@@ -1,4 +1,4 @@
-import { ANALYSIS_SYSTEM_PROMPT, DESIGN_SYSTEM_PROMPT, buildConceptPrompt, buildDesignPrompt } from '../data/framework';
+import { ANALYSIS_SYSTEM_PROMPT, DESIGN_SYSTEM_PROMPT, RECENT_LAW, buildConceptPrompt, buildDesignPrompt } from '../data/framework';
 import { createProvider } from '../providers';
 import { parseAnalysisResponse, parseDesignResponse } from '../providers/base';
 import { buildFileContext } from './fileProcessing';
@@ -177,7 +177,7 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
     onStatus?.('Checking the review against its sources...');
     const evidence = evidenceFor('all', sources, 40000);
     const runCheck = async (subset) => parseCheck(await withRetry(
-      () => provider.sendMessage(CHECK_SYSTEM_PROMPT, buildCheckPrompt(concepts, subset, evidence)),
+      () => provider.sendMessage(CHECK_SYSTEM_PROMPT, buildCheckPrompt(concepts, subset, evidence, RECENT_LAW)),
       { label: 'review check', onStatus }
     ), sources, subset);
     if (!concepts.some(c => results[c.id]?.status === 'done')) throw new Error('no dimension was analysed');
