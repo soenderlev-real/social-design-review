@@ -19,7 +19,7 @@ export class GroqProvider extends BaseProvider {
       },
       body: JSON.stringify({
         model: this.config.model || 'mixtral-8x7b-32768',
-        max_tokens: 4000,
+        max_tokens: 2000,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
@@ -44,7 +44,7 @@ export class GroqProvider extends BaseProvider {
         'Authorization': `Bearer ${this.apiKey}`,
       },
       body: {model: this.config.model || 'mixtral-8x7b-32768',
-        max_tokens: 4000,
+        max_tokens: 2000,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },

@@ -33,7 +33,7 @@ export class MistralProvider extends BaseProvider {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 4000,
+        max_tokens: 2000,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user',   content },
@@ -73,7 +73,7 @@ export class MistralProvider extends BaseProvider {
         'Authorization': `Bearer ${this.apiKey}`,
       },
       body: {model,
-        max_tokens: 4000,
+        max_tokens: 2000,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user',   content },

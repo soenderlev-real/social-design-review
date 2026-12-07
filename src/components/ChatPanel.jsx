@@ -1,11 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, Loader2, MessageSquare } from 'lucide-react';
 import { createProvider } from '../providers';
-import { CONCEPTS, ACCURACY_RULES } from '../data/framework';
-import { supportedItems } from '../utils/reviewCheck';
+import { CONCEPTS } from '../data/framework';
 import { createPacer } from '../utils/streamPacer';
 
-function buildReviewContext(platformUrl, platformDescription, results, check) {
+function buildReviewContext(platformUrl, platformDescription, results) {
   let ctx = `You have just completed a Social Design Review of "${platformUrl}".\n`;
   if (platformDescription) ctx += `Platform description: ${platformDescription}\n`;
   ctx += `\nHere are the full review results:\n\n`;
@@ -13,21 +12,15 @@ function buildReviewContext(platformUrl, platformDescription, results, check) {
   CONCEPTS.forEach(c => {
     const r = results[c.id];
     if (!r || r.status !== 'done') return;
-    ctx += `## ${c.title} — Score: ${r.score != null ? `${r.score}/5` : 'not assessed'}\n`;
-    ctx += `Strengths with evidence: ${supportedItems(r.strengthFindings).join(' | ') || 'none'}\n`;
-    ctx += `Dark patterns with evidence: ${supportedItems(r.findings).join(' | ') || 'none'}\n`;
-    const open = [...(r.strengthFindings?.unverified || []), ...(r.findings?.unverified || [])];
-    if (open.length)           ctx += `NOT verified (never present as fact): ${open.join(' | ')}\n`;
+    ctx += `## ${c.title} — Score: ${r.score}/5\n`;
+    if (r.strengths)           ctx += `Strengths: ${r.strengths}\n`;
     if (r.assessment)          ctx += `Assessment: ${r.assessment}\n`;
+    if (r.darkPatterns)        ctx += `Dark Patterns: ${r.darkPatterns}\n`;
     if (r.recommendations)     ctx += `Recommendations: ${r.recommendations}\n`;
     if (r.interfacePatterns)   ctx += `Interface Notes: ${r.interfacePatterns}\n`;
     if (r.europeanPerspective) ctx += `European Perspective: ${r.europeanPerspective}\n`;
     ctx += '\n';
   });
-
-  if (check?.error) ctx += `The review's cross-check failed, so treat all of it as unchecked and say so.\n`;
-  [...(check?.refuted || [])].forEach(x => { ctx += `KNOWN WRONG: ${x.claim} — in fact: ${x.correction}\n`; });
-  [...(check?.unsupported || [])].forEach(x => { ctx += `UNSUPPORTED: ${x.claim}\n`; });
 
   return ctx;
 }
@@ -52,7 +45,7 @@ function buildDesignContext(platformDescription, results) {
   return ctx;
 }
 
-function buildSystemPrompt(mode, platformUrl, platformDescription, results, check) {
+function buildSystemPrompt(mode, platformUrl, platformDescription, results) {
   if (mode === 'design') {
     return `You are an expert social platform design consultant, grounded in the Social Design Framework developed for the Rebuild.net European social platforms initiative.
 
@@ -66,14 +59,12 @@ The user wants to have a conversation about this design workshop. You can:
 - Discuss the European regulatory and values context (GDPR, DSA, the AI Act, democratic participation)
 - Answer "what if the concept changed to X" questions
 
-Be specific, constructive and grounded in the workshop data above. When the user asks for something buildable, name the screen, component or copy rather than restating the principle. Keep responses focused and practical.
-
-${ACCURACY_RULES}`;
+Be specific, constructive and grounded in the workshop data above. When the user asks for something buildable, name the screen, component or copy rather than restating the principle. Keep responses focused and practical.`;
   }
 
   return `You are an expert social platform design reviewer, grounded in the Social Design Framework developed for the Rebuild.net European social platforms initiative.
 
-${buildReviewContext(platformUrl, platformDescription, results, check)}
+${buildReviewContext(platformUrl, platformDescription, results)}
 
 The user wants to have a conversation about this review. You can:
 - Explain or expand on any part of the analysis
@@ -83,9 +74,7 @@ The user wants to have a conversation about this review. You can:
 - Discuss the European regulatory and values context (GDPR, DSA, democratic participation)
 - Answer hypothetical "what if we changed X" questions
 
-Be specific, constructive and grounded in the review data above. Keep responses focused and practical.
-
-${ACCURACY_RULES}`;
+Be specific, constructive and grounded in the review data above. Keep responses focused and practical.`;
 }
 
 function buildUserPrompt(history, newMessage) {
@@ -144,7 +133,7 @@ const SUGGESTIONS = {
   ],
 };
 
-export default function ChatPanel({ providerId, apiKey, platformUrl, platformDescription, results, check, ollamaConfig, mode = 'review' }) {
+export default function ChatPanel({ providerId, apiKey, platformUrl, platformDescription, results, ollamaConfig, mode = 'review' }) {
   const isDesignMode = mode === 'design';
   const [messages, setMessages]   = useState([]);
   const [input, setInput]         = useState('');
@@ -179,7 +168,7 @@ export default function ChatPanel({ providerId, apiKey, platformUrl, platformDes
 
     try {
       const provider = createProvider(providerId, apiKey, ollamaConfig || {});
-      const systemPrompt = buildSystemPrompt(mode, platformUrl, platformDescription, results, check);
+      const systemPrompt = buildSystemPrompt(mode, platformUrl, platformDescription, results);
       // Include history in the user prompt since providers use single-turn interface
       const userPrompt = buildUserPrompt(messages, message);
       await provider.sendMessageStream(systemPrompt, userPrompt, [], piece => pacer.push(piece));

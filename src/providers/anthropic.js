@@ -31,7 +31,7 @@ export class AnthropicProvider extends BaseProvider {
       },
       body: JSON.stringify({
         model:      this.config.model || 'claude-sonnet-4-6',
-        max_tokens: 4000,
+        max_tokens: 2000,
         system:     systemPrompt,
         messages:   [{ role: 'user', content }],
       }),
@@ -64,7 +64,7 @@ export class AnthropicProvider extends BaseProvider {
       },
       body: JSON.stringify({
         model:      this.config.model || 'claude-sonnet-4-6',
-        max_tokens: 4000,
+        max_tokens: 2000,
         system:     systemPrompt,
         messages:   [{ role: 'user', content }],
         stream:     true,

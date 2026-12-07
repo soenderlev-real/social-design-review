@@ -6,14 +6,11 @@ import ScoreRadar from './ScoreRadar';
 import RadialFramework from './RadialFramework';
 import { Loader2, Download, RotateCcw, ChevronsDownUp, ChevronsUpDown, Bot, Rocket } from 'lucide-react';
 import ChatPanel from './ChatPanel';
-import ReviewCheck, { checkToMarkdown } from './ReviewCheck';
-import { supportedItems } from '../utils/reviewCheck';
 import { buildLovableUrl } from '../utils/lovable';
 
 export default function ReviewDashboard({ mode = 'review', providerId, apiKey, platformUrl, platformDescription, ollamaConfig, processedFiles = [], onBack }) {
   const isDesignMode = mode === 'design';
   const [results, setResults] = useState({});
-  const [check, setCheck] = useState(null);
   const [expandedIds, setExpandedIds] = useState(new Set());
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -29,7 +26,6 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
     abortRef.current = false;
     setIsRunning(true);
     setResults({});
-    setCheck(null);
     setProgress(0);
     setStatusMsg('');
 
@@ -37,18 +33,17 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
     CONCEPTS.forEach(c => { initial[c.id] = { status: 'pending' }; });
     setResults(initial);
 
-    const onProgress = (conceptId, result, { update = false } = {}) => {
+    const onProgress = (conceptId, result) => {
       if (abortRef.current) return;
       setResults(prev => ({ ...prev, [conceptId]: result }));
-      if (!update) setProgress(prev => prev + 1);
+      setProgress(prev => prev + 1);
     };
     const onStatus = (msg) => { setStatusMsg(msg); };
 
     if (isDesignMode) {
       await designAll(providerId, apiKey, CONCEPTS, platformDescription, onProgress, onStatus, ollamaConfig, processedFiles);
     } else {
-      await analyzeAll(providerId, apiKey, CONCEPTS, platformUrl, platformDescription, onProgress, onStatus, ollamaConfig, processedFiles,
-        (c) => { if (!abortRef.current) setCheck(c); });
+      await analyzeAll(providerId, apiKey, CONCEPTS, platformUrl, platformDescription, onProgress, onStatus, ollamaConfig, processedFiles);
     }
 
     setIsRunning(false);
@@ -59,11 +54,9 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
   const errorCount = Object.values(results).filter(r => r.status === 'error').length;
   const scores = {};
   CONCEPTS.forEach(c => {
-    if (results[c.id]?.status === 'done' && results[c.id].score != null) scores[c.id] = results[c.id].score;
+    if (results[c.id]?.status === 'done') scores[c.id] = results[c.id].score;
   });
-  // One number for a platform is the most quotable thing here, so it needs a
-  // completed check and at least half the dimensions behind it.
-  const avgScore = check && !check.error && Object.keys(scores).length >= CONCEPTS.length / 2
+  const avgScore = Object.keys(scores).length > 0
     ? (Object.values(scores).reduce((a, b) => a + b, 0) / Object.keys(scores).length).toFixed(1)
     : null;
 
@@ -89,8 +82,7 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
   function handleExportMarkdown() {
     let md = isDesignMode
       ? `# Social Design Workshop: Platform Concept\n\n**Date:** ${new Date().toLocaleDateString()}\n\n**Concept:** ${platformDescription}\n\n---\n\n`
-      : `# Social Design Review: ${platformUrl}\n\n**Date:** ${new Date().toLocaleDateString()}\n**Overall Score:** ${avgScore ? `${avgScore} / 5` : 'N/A'} (${Object.keys(scores).length} of ${CONCEPTS.length} dimensions scored)\n\n${platformDescription ? `**Platform Description:** ${platformDescription}\n\n` : ''}---\n\n`;
-    if (!isDesignMode) md += check ? checkToMarkdown(check, results) : `**Not yet checked:** exported before the review check finished.\n\n---\n\n`;
+      : `# Social Design Review: ${platformUrl}\n\n**Date:** ${new Date().toLocaleDateString()}\n**Overall Score:** ${avgScore || 'N/A'} / 5\n\n${platformDescription ? `**Platform Description:** ${platformDescription}\n\n` : ''}---\n\n`;
     CONCEPTS.forEach(c => {
       const r = results[c.id];
       md += `## ${c.title}\n\n`;
@@ -102,14 +94,10 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
           if (r.watchOutFor) md += `### Watch Out For\n${r.watchOutFor}\n\n`;
           if (r.europeanPerspective) md += `### European Perspective\n${r.europeanPerspective}\n\n`;
         } else {
-          md += `**Score:** ${r.score != null ? `${r.score} / 5` : 'Not assessed — too little evidence'}\n\n`;
-          const good = supportedItems(r.strengthFindings);
-          const open = [...(r.strengthFindings?.unverified || []), ...(r.findings?.unverified || [])];
-          md += `### Strengths\n${good.length ? good.map(f => `- ${f}`).join('\n') : 'None with evidence.'}\n\n`;
+          md += `**Score:** ${r.score} / 5\n\n`;
+          if (r.strengths) md += `### Strengths\n${r.strengths}\n\n`;
           if (r.assessment) md += `### Assessment\n${r.assessment}\n\n`;
-          const found = supportedItems(r.findings);
-          md += `### Dark Patterns Detected\n${found.length ? found.map(f => `- ${f}`).join('\n') : 'None with evidence.'}\n\n`;
-          if (open.length) md += `### To Verify (not findings)\n${open.map(f => `- ${f}`).join('\n')}\n\n`;
+          if (r.darkPatterns) md += `### Dark Patterns Detected\n${r.darkPatterns}\n\n`;
           if (r.recommendations) md += `### Recommendations\n${r.recommendations}\n\n`;
           if (r.interfacePatterns) md += `### Interface Notes\n${r.interfacePatterns}\n\n`;
           if (r.europeanPerspective) md += `### European Perspective\n${r.europeanPerspective}\n\n`;
@@ -174,11 +162,10 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
         } else {
           const scoreLabel = { 1: 'Harmful', 2: 'Problematic', 3: 'Adequate', 4: 'Good', 5: 'Exemplary' };
           if (r.score) md += `**Review score:** ${r.score}/5 — ${scoreLabel[r.score] || ''}\n\n`;
-          if (r.recommendations)   md += `**CONSIDER (check each against the product first):**\n${r.recommendations}\n\n`;
+          if (r.recommendations)   md += `**FIX / IMPLEMENT:**\n${r.recommendations}\n\n`;
           if (r.interfacePatterns) md += `**WHERE IT LIVES (UI):**\n${r.interfacePatterns}\n\n`;
-          if (r.findings?.confirmed.length) md += `**REMOVE / NEVER ADD:**\n${r.findings.confirmed.map(f => `- ${f}`).join('\n')}\n\n`;
-          if (r.findings?.claimed.length || r.findings?.unverified.length) md += `**CHECK FIRST (not confirmed):**\n${[...r.findings.claimed, ...r.findings.unverified].map(f => `- ${f}`).join('\n')}\n\n`;
-          if (r.strengthFindings?.confirmed.length) md += `**KEEP (do not break):**\n${r.strengthFindings.confirmed.map(f => `- ${f}`).join('\n')}\n\n`;
+          if (r.darkPatterns)      md += `**REMOVE / NEVER ADD:**\n${r.darkPatterns}\n\n`;
+          if (r.strengths)         md += `**KEEP (do not break):**\n${r.strengths}\n\n`;
         }
       } else {
         md += `*Not yet analysed — re-run to populate.*\n\n`;
@@ -232,7 +219,7 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
           <div className="flex items-center gap-6">
             {!isDesignMode && (
               <div className="text-center">
-                <div className="text-3xl font-bold text-dark">{avgScore || (check ? 'N/A' : '—')}</div>
+                <div className="text-3xl font-bold text-dark">{avgScore || '—'}</div>
                 <div className="text-xs text-muted uppercase tracking-widest">Avg Score</div>
               </div>
             )}
@@ -320,10 +307,8 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {!isDesignMode && check && <ReviewCheck check={check} results={results} />}
-
         {/* Radar chart — review mode only */}
-        {!isDesignMode && Object.keys(scores).length >= 3 && (
+        {!isDesignMode && completedCount >= 3 && (
           <div className="border-2 border-dark bg-white p-6 mb-10">
             <h3 className="text-xs font-bold uppercase tracking-widest text-muted mb-6">Framework Overview</h3>
             <ScoreRadar concepts={CONCEPTS} scores={scores} />
@@ -346,7 +331,6 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
           platformUrl={platformUrl}
           platformDescription={platformDescription}
           results={results}
-          check={check}
           ollamaConfig={ollamaConfig}
         />
       </div>

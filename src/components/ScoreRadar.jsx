@@ -28,7 +28,7 @@ export default function ScoreRadar({ concepts, scores }) {
     return items.map(it => polar(it.angle, r)).map(p => `${p.x},${p.y}`).join(' ');
   });
 
-  const dataPoints = items.filter(it => it.score > 0).map(it => polar(it.angle, (it.score / 5) * maxR));
+  const dataPoints = items.map(it => polar(it.angle, (it.score / 5) * maxR));
   const dataPath = dataPoints.map(p => `${p.x},${p.y}`).join(' ');
   const axes = items.map(it => ({ ...polar(it.angle, maxR), cx, cy }));
 
@@ -39,7 +39,7 @@ export default function ScoreRadar({ concepts, scores }) {
     if (p.x < cx - 20) anchor = 'end';
     if (p.x > cx + 20) anchor = 'start';
     // Score label line 2
-    const scoreTxt = it.score > 0 ? `${it.score}/5` : 'n/a';
+    const scoreTxt = it.score > 0 ? `${it.score}/5` : '';
     return { ...p, label: it.label, anchor, scoreTxt };
   });
 

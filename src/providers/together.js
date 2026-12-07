@@ -21,7 +21,7 @@ export class TogetherProvider extends BaseProvider {
       },
       body: JSON.stringify({
         model: this.config.model || 'meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo',
-        max_tokens: 4000,
+        max_tokens: 2000,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
@@ -46,7 +46,7 @@ export class TogetherProvider extends BaseProvider {
         'Authorization': `Bearer ${this.apiKey}`,
       },
       body: {model: this.config.model || 'meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo',
-        max_tokens: 4000,
+        max_tokens: 2000,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
