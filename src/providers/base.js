@@ -110,13 +110,17 @@ export function parseAnalysisResponse(text) {
   // Try to extract score — handle many formats:
   // "### Score: 4", "**Score: 4/5**", "Score: 4", "SCORE: 4", "score 4 out of 5", "4/5"
   const scorePatterns = [
-    /(?:###|##|#)?\s*\*{0,2}score\*{0,2}[:\s]+(\d)/i,   // ### Score: 4 or **Score:** 4
+    /(?:###|##|#)?\s*\*{0,2}score\*{0,2}[:*\s]+\[?(\d)/i,   // ### Score: 4 or **Score:** 4
     /\bscore[:\s]+(\d)\s*(?:\/\s*5|out of 5)?/i,        // score: 4/5 or score 4 out of 5
     /\brating[:\s]+(\d)\s*(?:\/\s*5)?/i,                // rating: 3/5
     /\b(\d)\s*\/\s*5\b/,                                 // bare 4/5
   ];
 
-  for (const pattern of scorePatterns) {
+  // "Not assessed" is an answer. Check it before the patterns below, which would
+  // otherwise pick up any stray "4/5" in the prose.
+  const notAssessed = /^[#*\s]*score[*:\s]*\[?\s*(?:n\/?a\b|not assessed)/im.test(text);
+
+  for (const pattern of notAssessed ? [] : scorePatterns) {
     const m = text.match(pattern);
     if (m) {
       const n = parseInt(m[1], 10);
@@ -124,8 +128,8 @@ export function parseAnalysisResponse(text) {
     }
   }
 
-  // Default if nothing matched
-  if (score === null) score = 3;
+  // No score stays null. It used to become 3, which made an unreadable reply
+  // indistinguishable from an adequate platform.
 
   // Split by any heading style: ###, ##, **, or ALLCAPS lines
   // Normalise to a consistent split token first
