@@ -21,12 +21,34 @@ export function splitBullets(text = '') {
   return items;
 }
 
-const norm = (s) => String(s).toLowerCase().replace(/[“”„"'’]/g, '').replace(/\s+/g, ' ').trim();
+const norm = (s) => String(s).toLowerCase()
+  .replace(/[“”„"'’‘«»]/g, '')
+  .replace(/[‐‑–—]/g, '-')
+  .replace(/\s+/g, ' ').trim();
+
+/**
+ * Is this quote really in that text?
+ *
+ * Models shorten quotes ("Stay in control... No algorithms or ads") and join a
+ * heading to its line with a dash ("Servers — Browse the directory"). Matching
+ * the whole string threw out findings whose every word was on the page: on
+ * joinmastodon.org, Agency lost four cited strengths and its score. So the
+ * quote is cut at ellipses and spaced dashes, and each piece of 8+ characters
+ * must be there verbatim, with at least one of 12+. Nothing is paraphrased.
+ */
+export function quoteIn(quote, text) {
+  const haystack = norm(text);
+  const pieces = String(quote)
+    .split(/\.{3}|…|\[\s*\.{0,3}\s*\]|\s[-‐‑–—]\s/)
+    .map(p => norm(p).replace(/^[\s.,;:!?-]+|[\s.,;:!?-]+$/g, ''))
+    .filter(p => p.length >= 8);
+  return pieces.some(p => p.length >= 12) && pieces.every(p => haystack.includes(p));
+}
 
 /** Is something in "quotes" here actually on one of the cited pages? */
 function quotesSource(item, sources) {
-  const quotes = [...item.matchAll(/["“”„«]([^"“”„«»]{12,})["“”»]/g)].map(m => norm(m[1]));
-  return sources.some(s => quotes.some(q => q.length >= 12 && norm(s.text).includes(q)));
+  const quotes = [...item.matchAll(/["“”„«]([^"“”„«»]{12,})["“”»]/g)].map(m => m[1]);
+  return sources.some(s => quotes.some(q => quoteIn(q, s.text)));
 }
 
 /**
@@ -68,12 +90,11 @@ export function parseCheck(text, sources, results) {
   return {
     refuted: list(raw.refuted).filter(r => {
       const src = sources.find(s => s.id === r?.source);
-      const quote = norm(r?.quote || '');
-      return src && known.has(r.dimension) && r.claim && quote.length >= 15 && norm(src.text).includes(quote);
+      return src && known.has(r.dimension) && r.claim && norm(r?.quote || '').length >= 15 && quoteIn(r.quote, src.text);
     }),
     // The statement must really be in the review, or the checker made it up.
     unsupported: list(raw.unsupported).filter(u =>
-      known.has(u?.dimension) && norm(u.claim || '').length >= 15 && norm(results[u.dimension].raw || '').includes(norm(u.claim))),
+      known.has(u?.dimension) && norm(u.claim || '').length >= 15 && quoteIn(u.claim, results[u.dimension].raw || '')),
     contradictions: list(raw.contradictions).filter(c => c?.issue),
     cautions: list(raw.cautions).filter(c => c?.issue),
   };
