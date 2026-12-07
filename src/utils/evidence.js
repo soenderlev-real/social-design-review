@@ -99,20 +99,34 @@ export function policyLinks(links, siteUrl) {
     .map(l => l.url);
 }
 
+/**
+ * Pages are read by this site's own /api/page. The free CORS proxies used
+ * before stopped working, and with no page read a whole review came back
+ * "Not assessed".
+ */
 async function fetchHtml(url) {
-  const proxies = [
-    (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-    (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-  ];
-  for (const proxy of proxies) {
-    try {
-      const resp = await fetch(proxy(url), { signal: AbortSignal.timeout(15000) });
-      if (!resp.ok) continue;
-      const html = await resp.text();
-      if (html.length >= 100) return html;
-    } catch { /* try the next proxy */ }
+  try {
+    const resp = await fetch(`/api/page?url=${encodeURIComponent(url)}`, { signal: AbortSignal.timeout(20000) });
+    if (!resp.ok) return null;
+    const { html } = await resp.json();
+    return typeof html === 'string' && html.length >= 100 ? html : null;
+  } catch {
+    return null;
   }
-  return null;
+}
+
+/**
+ * The same page in another language, or with and without www., is not
+ * another source. A language switcher links /ar/about, /be/about ... and each
+ * one used to take one of the eight places. A locale segment only counts when more path follows it, so a
+ * Danish /om ("about") is left alone.
+ */
+const LOCALE_PREFIX = /^\/[a-z]{2}(?:[-_][a-z]{2,4})?(?=\/.)/i;
+function pageKey(url) {
+  try {
+    const u = new URL(url);
+    return u.host.replace(/^www\./, '') + (u.pathname.replace(LOCALE_PREFIX, '') || '/');
+  } catch { return url; }
 }
 
 /** Read the platform's pages. Returns [{ id, url, text, status: 'read'|'thin'|'failed' }]. */
@@ -122,8 +136,13 @@ export async function collectEvidence(platformUrl, description = '', { fetcher =
   const sources = [];
 
   async function read(urls) {
-    const fresh = [...new Set(urls)].filter(u => u && !seen.has(u)).slice(0, MAX_PAGES - sources.length);
-    fresh.forEach(u => seen.add(u));
+    const fresh = [];
+    for (const u of urls) {
+      if (fresh.length >= MAX_PAGES - sources.length) break;
+      if (!u || seen.has(pageKey(u))) continue;
+      seen.add(pageKey(u));
+      fresh.push(u);
+    }
     const pages = await Promise.all(fresh.map(async url => {
       const html = await fetcher(url);
       if (!html) return { url, text: '', links: [], status: 'failed' };
