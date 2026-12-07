@@ -10,7 +10,8 @@
 
 const MAX_PAGES = 8;
 const MAX_PAGE_CHARS = 60000;
-const MIN_USEFUL_CHARS = 300;   // below this it is probably an unrendered SPA shell
+const MIN_USEFUL_CHARS = 300;
+const OPENING_CHARS = 1000;   // of the homepage, given to every dimension   // below this it is probably an unrendered SPA shell
 
 // Any platform, any common European language. Languages missing here still get
 // pages: see the filler step in collectEvidence.
@@ -80,15 +81,21 @@ export function parsePage(html, pageUrl) {
     const url = normaliseUrl(decode(m[1]), pageUrl);
     if (url) links.push({ url, label: m[2].replace(/<[^>]+>/g, ' ').trim() });
   }
+  // The site's own one-line description is often the clearest statement of
+  // what it is, and it is in the HTML, so it is part of the page's text.
+  const description = decode(
+    html.match(/<meta[^>]+(?:name|property)=["'](?:og:)?description["'][^>]+content=["']([^"']+)/i)?.[1] ||
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:name|property)=["'](?:og:)?description["']/i)?.[1] || ''
+  ).trim();
   // nav and footer stay: that is where platforms put policies and controls.
-  const text = decode(html
+  const body = decode(html
     .replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<\/(p|div|li|h[1-6]|section|tr|summary|details)>|<br\s*\/?>/gi, '\n')
     .replace(/<[^>]+>/g, ' '))
     .replace(/[^\S\n]+/g, ' ')
     .replace(/\s*\n\s*/g, '\n')
-    .trim()
-    .slice(0, MAX_PAGE_CHARS);
+    .trim();
+  const text = (description && !body.includes(description) ? `${description}\n${body}` : body).slice(0, MAX_PAGE_CHARS);
   return { text, links };
 }
 
@@ -187,9 +194,20 @@ function passages(text, size = 450) {
 export function evidenceFor(conceptId, sources, budget = 12000) {
   const words = KEYWORDS[conceptId] || [...new Set(Object.values(KEYWORDS).flat())];
   const usable = sources.filter(s => s.status === 'read' && (conceptId === 'all' || !s.upload));
+  // The homepage's opening says what the platform is. Picked by keywords
+  // alone, 5 of 12 dimensions of a theta.dk review never saw it and had to
+  // guess, and one guessed a video platform from the site's own critique of
+  // TikTok. So every dimension gets it first.
+  const home = usable.findIndex(s => !s.upload);
+  let opening = 0, openingChars = 0;   // contiguous from the top
   const all = usable.flatMap((s, si) => passages(s.text).map((text, pi) => {
     const low = text.toLowerCase();
-    const score = words.reduce((n, w) => n + (low.includes(w) ? 1 : 0), 0) + (pi === 0 ? 0.5 : 0);
+    let score = words.reduce((n, w) => n + (low.includes(w) ? 1 : 0), 0) + (pi === 0 ? 0.5 : 0);
+    if (si === home && opening === pi && (pi === 0 || openingChars + text.length <= OPENING_CHARS)) {
+      opening += 1;
+      openingChars += text.length;
+      score = Infinity;
+    }
     return { si, pi, text, score };
   }));
   let used = 0;
