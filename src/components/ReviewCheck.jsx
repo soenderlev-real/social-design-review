@@ -24,11 +24,12 @@ export default function ReviewCheck({ check, results }) {
         or document(s) and {check.screenshots} screenshot(s). An automatic check catches many errors, not all.
       </p>
       {check.error && <p className="text-sm text-rb-red mt-2">The cross-check could not run ({check.error}). Treat findings as unchecked.</p>}
+      {check.recheckError && <p className="text-sm text-rb-red mt-2">The re-analysed dimensions could not be checked again ({check.recheckError}). Treat {CONCEPTS.filter(c => results[c.id]?.unchecked).map(c => c.title).join(', ')} as unchecked; the rest of the check stands.</p>}
 
       {check.refuted.length > 0 && (
         <Block heading="Refuted by the platform's own pages">
           {check.refuted.map((r, i) => (
-            <li key={i}><strong>{title(r.dimension)}:</strong> {r.claim} → {r.correction} <em>“{r.quote}”</em> [{r.source}]{results[r.dimension]?.corrected ? (results[r.dimension].disputed ? ' — re-analysed, still disputed, score removed' : ' — re-analysed') : ' — NOT re-analysed'}</li>
+            <li key={i}><strong>{title(r.dimension)}:</strong> {r.claim} → {r.correction} <em>“{r.quote}”</em> [{r.source}]{results[r.dimension]?.corrected ? (results[r.dimension].disputed ? ' — re-analysed, still disputed, score removed' : results[r.dimension].unchecked ? ' — re-analysed, not checked again' : ' — re-analysed') : ' — NOT re-analysed'}</li>
           ))}
         </Block>
       )}
@@ -64,8 +65,9 @@ export default function ReviewCheck({ check, results }) {
 export function checkToMarkdown(check, results) {
   let md = `## Review check\n\n`;
   if (check.error) md += `**The cross-check could not run (${check.error}). Treat findings as unchecked.**\n\n`;
+  if (check.recheckError) md += `**The re-analysed dimensions could not be checked again (${check.recheckError}). Treat ${CONCEPTS.filter(c => results[c.id]?.unchecked).map(c => c.title).join(', ')} as unchecked; the rest of the check stands.**\n\n`;
   const section = (h, items) => { if (items.length) md += `### ${h}\n${items.map(i => `- ${i}`).join('\n')}\n\n`; };
-  section("Refuted by the platform's own pages", check.refuted.map(r => `**${title(r.dimension)}:** ${r.claim} → ${r.correction} [${r.source}] ${results[r.dimension]?.corrected ? (results[r.dimension].disputed ? '(re-analysed, still disputed, score removed)' : '(re-analysed)') : '(NOT re-analysed)'}`));
+  section("Refuted by the platform's own pages", check.refuted.map(r => `**${title(r.dimension)}:** ${r.claim} → ${r.correction} [${r.source}] ${results[r.dimension]?.corrected ? (results[r.dimension].disputed ? '(re-analysed, still disputed, score removed)' : results[r.dimension].unchecked ? '(re-analysed, not checked again)' : '(re-analysed)') : '(NOT re-analysed)'}`));
   section('Stated without support — do not rely on', check.unsupported.map(u => `**${title(u.dimension)}:** "${u.claim}" ${u.why || ''}`));
   section('Contradictions between dimensions (before re-analysis)', check.contradictions.map(c => `${(Array.isArray(c.dimensions) ? c.dimensions : []).map(title).join(' / ')}: ${c.issue}`));
   section('Check before sharing', check.cautions.map(c => `${title(c.dimension)}: ${c.issue}`));

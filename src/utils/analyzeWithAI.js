@@ -176,10 +176,23 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
   try {
     onStatus?.('Checking the review against its sources...');
     const evidence = evidenceFor('all', sources, 40000);
-    const runCheck = async (subset) => parseCheck(await withRetry(
-      () => provider.sendMessage(CHECK_SYSTEM_PROMPT, buildCheckPrompt(concepts, subset, evidence, RECENT_LAW)),
-      { label: 'review check', onStatus }
-    ), sources, subset);
+    // An unreadable reply (empty, or prose instead of JSON) is asked for once
+    // more. It is intermittent: a re-check that failed in a live run passed
+    // three times out of three when repeated on its own.
+    const runCheck = async (subset) => {
+      for (let attempt = 1; ; attempt++) {
+        const text = await withRetry(
+          () => provider.sendMessage(CHECK_SYSTEM_PROMPT, buildCheckPrompt(concepts, subset, evidence, RECENT_LAW)),
+          { label: 'review check', onStatus }
+        );
+        try {
+          return parseCheck(text, sources, subset);
+        } catch (err) {
+          if (attempt >= 2) throw err;
+          onStatus?.('The check gave an unreadable answer — asking again...');
+        }
+      }
+    };
     if (!concepts.some(c => results[c.id]?.status === 'done')) throw new Error('no dimension was analysed');
     Object.assign(check, await runCheck(results));
     for (const concept of concepts) {
@@ -203,11 +216,21 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
     const redone = Object.fromEntries(Object.entries(results).filter(([, r]) => r.corrected));
     if (Object.keys(redone).length) {
       check.unsupported = check.unsupported.filter(u => !redone[u.dimension]);
-      const again = await runCheck(redone);
-      check.unsupported.push(...again.unsupported);
-      for (const r of again.refuted) {
-        results[r.dimension] = { ...results[r.dimension], score: null, disputed: true };
-        onProgress(r.dimension, results[r.dimension], { update: true });
+      try {
+        const again = await runCheck(redone);
+        check.unsupported.push(...again.unsupported);
+        for (const r of again.refuted) {
+          results[r.dimension] = { ...results[r.dimension], score: null, disputed: true };
+          onProgress(r.dimension, results[r.dimension], { update: true });
+        }
+      } catch (err) {
+        // The first pass still stands. Only the rewrites went unchecked, so
+        // say that about them instead of voiding the whole review.
+        check.recheckError = err.message;
+        for (const id of Object.keys(redone)) {
+          results[id] = { ...results[id], unchecked: true };
+          onProgress(id, results[id], { update: true });
+        }
       }
     }
   } catch (err) {
