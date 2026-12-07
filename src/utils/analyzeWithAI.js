@@ -1,96 +1,9 @@
-import { ANALYSIS_SYSTEM_PROMPT, DESIGN_SYSTEM_PROMPT, buildConceptPrompt, buildDesignPrompt } from '../data/framework';
+import { ANALYSIS_SYSTEM_PROMPT, DESIGN_SYSTEM_PROMPT, RECENT_LAW, buildConceptPrompt, buildDesignPrompt } from '../data/framework';
 import { createProvider } from '../providers';
 import { parseAnalysisResponse, parseDesignResponse } from '../providers/base';
 import { buildFileContext } from './fileProcessing';
-
-/**
- * Fetch the actual page content from a URL via CORS proxies.
- */
-async function fetchPageContent(url) {
-  const PROXIES = [
-    (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-    (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-  ];
-
-  for (const proxyFn of PROXIES) {
-    try {
-      const proxyUrl = proxyFn(url);
-      const resp = await fetch(proxyUrl, { signal: AbortSignal.timeout(15000) });
-      if (!resp.ok) continue;
-      const html = await resp.text();
-      if (html.length < 100) continue;
-      return stripHtmlToText(html);
-    } catch {
-      continue;
-    }
-  }
-  return null;
-}
-
-/**
- * Strip HTML and extract meaningful text.
- */
-function stripHtmlToText(html) {
-  let clean = html
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<nav[\s\S]*?<\/nav>/gi, '')
-    .replace(/<footer[\s\S]*?<\/footer>/gi, '')
-    .replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
-    .replace(/<svg[\s\S]*?<\/svg>/gi, '');
-
-  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const descMatch = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i);
-  const ogDescMatch = html.match(/<meta[^>]*property=["']og:description["'][^>]*content=["']([^"']+)["']/i);
-
-  let meta = '';
-  if (titleMatch) meta += `Page title: ${titleMatch[1].trim()}\n`;
-  if (descMatch) meta += `Meta description: ${descMatch[1].trim()}\n`;
-  if (ogDescMatch) meta += `OG description: ${ogDescMatch[1].trim()}\n`;
-
-  const links = [];
-  const linkRegex = /<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
-  let linkMatch;
-  while ((linkMatch = linkRegex.exec(html)) !== null && links.length < 40) {
-    const href = linkMatch[1];
-    const text = linkMatch[2].replace(/<[^>]+>/g, '').trim();
-    if (text && text.length > 1 && text.length < 100 && !href.startsWith('#') && !href.startsWith('javascript')) {
-      links.push(`${text} -> ${href}`);
-    }
-  }
-
-  const headings = [];
-  const headingRegex = /<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi;
-  let hMatch;
-  while ((hMatch = headingRegex.exec(html)) !== null && headings.length < 30) {
-    const text = hMatch[1].replace(/<[^>]+>/g, '').trim();
-    if (text) headings.push(text);
-  }
-
-  let bodyText = clean
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  if (bodyText.length > 6000) {
-    bodyText = bodyText.slice(0, 6000) + '... [truncated]';
-  }
-
-  let result = '';
-  if (meta) result += `=== META INFO ===\n${meta}\n`;
-  if (headings.length) result += `=== PAGE HEADINGS ===\n${headings.join('\n')}\n\n`;
-  if (links.length) result += `=== NAVIGATION & LINKS ===\n${links.join('\n')}\n\n`;
-  result += `=== PAGE CONTENT ===\n${bodyText}\n`;
-
-  return result;
-}
-
+import { collectEvidence, evidenceFor } from './evidence';
+import { CHECK_SYSTEM_PROMPT, buildCheckPrompt, gradeFindings, missingSections, parseCheck, supportedItems } from './reviewCheck';
 
 /**
  * Rebuild directory lines per dimension, loaded once per run. Lazily imported
@@ -165,25 +78,46 @@ async function withRetry(fn, { label, onStatus } = {}) {
  * Analyze a single concept using the selected provider.
  * processedFiles: array of { type: 'image'|'pdf', base64?, mediaType?, text?, name }
  */
-export async function analyzeConcept(provider, concept, platformUrl, platformDescription, siteContent, processedFiles = [], europeanExamples = '') {
+export async function analyzeConcept(provider, concept, platformUrl, platformDescription, sources, processedFiles = [], europeanExamples = '', corrections = []) {
   const images   = processedFiles.filter(f => f.type === 'image');
   const pdfs     = processedFiles.filter(f => f.type === 'pdf');
 
   // PDF text + image note (for non-vision providers) always goes into the prompt
   const fileContext = buildFileContext(processedFiles);
-  const userPrompt  = buildConceptPrompt(concept, platformUrl, platformDescription, siteContent, fileContext, europeanExamples);
+  const userPrompt  = buildConceptPrompt(concept, platformUrl, platformDescription, evidenceFor(concept.id, sources), fileContext, europeanExamples, corrections);
 
   // Vision providers get the actual images; others get text-only
   const imagesToSend = provider.supportsVision ? images : [];
-  const text = await provider.sendMessage(ANALYSIS_SYSTEM_PROMPT, userPrompt, imagesToSend);
-  return parseAnalysisResponse(text);
+  const shots = new Set(imagesToSend.map((_, i) => `SHOT${i + 1}`));
+
+  const run = async () => parseAnalysisResponse(
+    await provider.sendMessage(ANALYSIS_SYSTEM_PROMPT, userPrompt, imagesToSend)
+  );
+  let result = await run();
+  // A reply that stopped early is retried once, then shown as incomplete.
+  if (missingSections(result).length) {
+    const second = await run().catch(() => null);
+    if (second && missingSections(second).length < missingSections(result).length) result = second;
+  }
+  const findings = gradeFindings(result.darkPatterns, sources, shots);
+  const strengthFindings = gradeFindings(result.strengths, sources, shots, { absence: false });
+  // No strength and no problem with evidence: whatever the model says, it is not a score.
+  const supported = supportedItems(findings).length + supportedItems(strengthFindings).length;
+
+  return {
+    ...result,
+    score: supported ? result.score : null,
+    missing: missingSections(result),
+    findings,
+    strengthFindings,
+  };
 }
 
 /**
  * Run the full analysis for all concepts in parallel (with concurrency limit).
  * Ollama (local) runs sequentially to avoid overwhelming the local model.
  */
-export async function analyzeAll(providerId, apiKey, concepts, platformUrl, platformDescription, onProgress, onStatus, ollamaConfig, processedFiles = []) {
+export async function analyzeAll(providerId, apiKey, concepts, platformUrl, platformDescription, onProgress, onStatus, ollamaConfig, processedFiles = [], onCheck) {
   // Create provider instance
   let provider;
   try {
@@ -193,19 +127,14 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
     throw new Error(`Failed to initialise provider: ${err.message}`);
   }
 
-  // Fetch site content once, shared across all concept analyses
-  onStatus?.('Fetching platform content...');
-  let siteContent = null;
-  try {
-    siteContent = await fetchPageContent(platformUrl);
-    if (siteContent) {
-      onStatus?.(`Fetched ${Math.round(siteContent.length / 1024)}KB of page content. Starting analysis...`);
-    } else {
-      onStatus?.('Could not fetch page directly — analysing based on URL and description...');
-    }
-  } catch {
-    onStatus?.('Could not fetch page — analysing based on URL and description...');
-  }
+  // Read the platform's own pages once, shared across all dimensions
+  onStatus?.('Reading the platform\'s pages...');
+  const sources = [
+    ...await collectEvidence(platformUrl, platformDescription).catch(() => []),
+    ...processedFiles.filter(f => f.type === 'pdf').map((f, i) => ({ id: `D${i + 1}`, url: f.name, text: f.text, status: 'read', upload: true })),
+  ];
+  const readCount = sources.filter(s => s.status === 'read').length;
+  onStatus?.(readCount ? `Read ${readCount} pages. Starting analysis...` : 'No pages could be read — relying on uploaded material...');
 
   // Local Ollama runs sequentially to avoid overloading the local model.
   // Cloud batches are 3, not 5: at ~7.4k tokens per call a batch of 5 costs
@@ -220,7 +149,7 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
   async function runConcept(concept) {
     try {
       const result = await withRetry(
-        () => analyzeConcept(provider, concept, platformUrl, platformDescription, siteContent, processedFiles, euExamples[concept.id]),
+        () => analyzeConcept(provider, concept, platformUrl, platformDescription, sources, processedFiles, euExamples[concept.id]),
         { label: concept.title, onStatus }
       );
       results[concept.id] = { status: 'done', ...result };
@@ -237,6 +166,54 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
     onStatus?.(`Analysing ${batch.length} dimensions in parallel${remaining > 0 ? ` · ${remaining} queued` : ''}...`);
     await Promise.all(batch.map(runConcept));
   }
+
+  // Check the whole review, then re-analyse any dimension the pages refute.
+  const check = {
+    sources: sources.map(({ id, url, status }) => ({ id, url, status })),
+    screenshots: provider.supportsVision ? processedFiles.filter(f => f.type === 'image').length : 0,
+    refuted: [], unsupported: [], contradictions: [], cautions: [], error: null,
+  };
+  try {
+    onStatus?.('Checking the review against its sources...');
+    const evidence = evidenceFor('all', sources, 40000);
+    const runCheck = async (subset) => parseCheck(await withRetry(
+      () => provider.sendMessage(CHECK_SYSTEM_PROMPT, buildCheckPrompt(concepts, subset, evidence, RECENT_LAW)),
+      { label: 'review check', onStatus }
+    ), sources, subset);
+    if (!concepts.some(c => results[c.id]?.status === 'done')) throw new Error('no dimension was analysed');
+    Object.assign(check, await runCheck(results));
+    for (const concept of concepts) {
+      const corrections = check.refuted.filter(r => r.dimension === concept.id);
+      if (!corrections.length) continue;
+      onStatus?.(`Re-analysing ${concept.title} with corrections...`);
+      try {
+        const fixed = await withRetry(
+          () => analyzeConcept(provider, concept, platformUrl, platformDescription, sources, processedFiles, euExamples[concept.id], corrections),
+          { label: concept.title, onStatus }
+        );
+        results[concept.id] = { status: 'done', ...fixed, corrected: true };
+      } catch {
+        // Keep the text, but a score resting on a refuted claim is not a score.
+        results[concept.id] = { ...results[concept.id], score: null };
+      }
+      onProgress(concept.id, results[concept.id], { update: true });
+    }
+    // Check the rewrites too. What is still refuted loses its score. Their old
+    // unsupported statements went with the old text, so those are replaced.
+    const redone = Object.fromEntries(Object.entries(results).filter(([, r]) => r.corrected));
+    if (Object.keys(redone).length) {
+      check.unsupported = check.unsupported.filter(u => !redone[u.dimension]);
+      const again = await runCheck(redone);
+      check.unsupported.push(...again.unsupported);
+      for (const r of again.refuted) {
+        results[r.dimension] = { ...results[r.dimension], score: null, disputed: true };
+        onProgress(r.dimension, results[r.dimension], { update: true });
+      }
+    }
+  } catch (err) {
+    check.error = err.message;
+  }
+  onCheck?.(check);
 
   return results;
 }

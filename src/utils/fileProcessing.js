@@ -101,11 +101,11 @@ export function buildFileContext(processedFiles) {
   const pdfs   = processedFiles.filter(f => f.type === 'pdf');
 
   if (images.length > 0) {
-    parts.push(`[The user has provided ${images.length} screenshot(s) of the platform UI: ${images.map(f => f.name).join(', ')}]`);
+    parts.push(`[The user has provided ${images.length} screenshot(s) of the platform UI: ${images.map((f, i) => `SHOT${i + 1} = ${f.name}`).join(', ')}]`);
   }
 
-  for (const pdf of pdfs) {
-    parts.push(`## Uploaded document: ${pdf.name} (${pdf.pageCount} pages)\n${pdf.text}`);
+  for (const [i, pdf] of pdfs.entries()) {
+    parts.push(`## Uploaded document D${i + 1}: ${pdf.name} (${pdf.pageCount} pages)\n${pdf.text}`);
   }
 
   return parts.join('\n\n');

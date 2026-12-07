@@ -24,7 +24,7 @@ export class GeminiProvider extends BaseProvider {
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemPrompt }] },
           contents: [{ role: 'user', parts }],
-          generationConfig: { maxOutputTokens: 2000 },
+          generationConfig: { maxOutputTokens: 8000 },
         }),
       }
     );

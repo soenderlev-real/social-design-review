@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronUp, Loader2, AlertTriangle, CheckCircle2, Lightbulb, Pencil, Flag, ShieldAlert } from 'lucide-react';
+import { supportedItems } from '../utils/reviewCheck';
 import * as Icons from 'lucide-react';
 
 const SCORE_STYLES = {
@@ -10,6 +11,9 @@ const SCORE_STYLES = {
 };
 
 function ScoreBadge({ score }) {
+  if (score == null) {
+    return <span className="inline-flex items-center px-3 py-1 border-2 border-muted text-muted text-xs font-bold">Not assessed</span>;
+  }
   const s = SCORE_STYLES[score] || SCORE_STYLES[3];
   return (
     <span className={`inline-flex items-center gap-1.5 px-3 py-1 border-2 text-xs font-bold ${s.bg} ${s.text}`}>
@@ -38,7 +42,8 @@ function renderMarkdown(text) {
   }
 
   function boldify(s) {
-    return s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // Escaped first: this text is model output shaped by pages we do not control.
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   }
 
   lines.forEach((line, i) => {
@@ -64,6 +69,7 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
   const Icon = Icons[concept.icon] || Icons.Circle;
   const isDesignMode = mode === 'design';
   const status = result?.status || 'idle';
+  const open = [...(result?.strengthFindings?.unverified || []), ...(result?.findings?.unverified || [])];
 
   return (
     <div className={`border-2 border-dark -mt-[2px] first:mt-0 bg-white transition-all duration-200 ${isExpanded ? 'col-span-1 lg:col-span-2' : ''}`}>
@@ -153,12 +159,12 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
       {isExpanded && status === 'done' && !isDesignMode && (
         <div className="border-t-2 border-dark px-5 pb-6 pt-5 animate-fade-in">
 
-          {result.strengths && (
+          {supportedItems(result.strengthFindings).length > 0 && (
             <div className="mb-6 p-4 bg-rb-green-tint border-2 border-rb-green">
               <h5 className="text-xs font-bold uppercase tracking-widest text-rb-green-shade mb-3 flex items-center gap-2">
                 <CheckCircle2 size={12} /> Strengths
               </h5>
-              {renderMarkdown(result.strengths)}
+              {renderMarkdown(supportedItems(result.strengthFindings).map(f => `- ${f}`).join('\n'))}
             </div>
           )}
 
@@ -173,12 +179,19 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
             </div>
           </div>
 
-          {result.darkPatterns && (
+          {(result.findings?.confirmed.length > 0 || result.findings?.claimed.length > 0) && (
             <div className="mt-6 p-4 bg-rb-red-tint border-2 border-rb-red">
               <h5 className="text-xs font-bold uppercase tracking-widest text-rb-red mb-3 flex items-center gap-2">
                 <AlertTriangle size={12} /> Dark Patterns Detected
               </h5>
-              {renderMarkdown(result.darkPatterns)}
+              {renderMarkdown([...result.findings.confirmed, ...result.findings.claimed].map(f => `- ${f}`).join('\n'))}
+            </div>
+          )}
+
+          {open.length > 0 && (
+            <div className="mt-4 p-4 bg-light border-2 border-muted">
+              <h5 className="text-xs font-bold uppercase tracking-widest text-muted mb-3">To verify — not findings</h5>
+              {renderMarkdown(open.map(f => `- ${f}`).join('\n'))}
             </div>
           )}
 
