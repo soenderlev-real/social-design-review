@@ -10,16 +10,23 @@ const SCORE_STYLES = {
   5: { bg: 'bg-rb-green-tint border-rb-green', text: 'text-rb-green-shade', label: 'Exemplary' },
 };
 
-function ScoreBadge({ score }) {
+function ScoreBadge({ score, basis }) {
   if (score == null) {
     return <span className="inline-flex items-center px-3 py-1 border-2 border-muted text-muted text-xs font-bold">Not assessed</span>;
   }
   const s = SCORE_STYLES[score] || SCORE_STYLES[3];
   return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1 border-2 text-xs font-bold ${s.bg} ${s.text}`}>
-      {score}/5 · {s.label}
+    <span className={`inline-flex items-center gap-1.5 px-3 py-1 border-2 text-xs font-bold ${s.bg} ${s.text}`}
+      title={basis === 'knowledge' ? 'No page, screenshot or document in this review backs this score; it rests on general knowledge of the platform.' : undefined}>
+      {score}/5 · {s.label}{basis === 'knowledge' ? ' · general knowledge' : ''}
     </span>
   );
+}
+
+/** Shown under a list that holds [KNOWN] findings, so the tag is never left unexplained. */
+function KnownNote({ items }) {
+  if (!items?.length) return null;
+  return <p className="mt-3 text-xs text-muted">[KNOWN] = general knowledge of this platform, not seen in this review's pages or screenshots. Weighs less than evidence.</p>;
 }
 
 function renderMarkdown(text) {
@@ -84,7 +91,7 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
           {status === 'pending' && <Loader2 size={16} className="animate-spin text-muted" />}
-          {status === 'done' && !isDesignMode && <ScoreBadge score={result.score} />}
+          {status === 'done' && !isDesignMode && <ScoreBadge score={result.score} basis={result.basis} />}
           {status === 'done' && isDesignMode && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 border-2 border-rb-blue bg-rb-blue-tint text-rb-blue-shade text-xs font-bold">
               <Lightbulb size={11} /> Mapped
@@ -165,6 +172,7 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
                 <CheckCircle2 size={12} /> Strengths
               </h5>
               {renderMarkdown(supportedItems(result.strengthFindings).map(f => `- ${f}`).join('\n'))}
+              <KnownNote items={result.strengthFindings?.known} />
             </div>
           )}
 
@@ -179,12 +187,13 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
             </div>
           </div>
 
-          {(result.findings?.confirmed.length > 0 || result.findings?.claimed.length > 0) && (
+          {supportedItems(result.findings).length > 0 && (
             <div className="mt-6 p-4 bg-rb-red-tint border-2 border-rb-red">
               <h5 className="text-xs font-bold uppercase tracking-widest text-rb-red mb-3 flex items-center gap-2">
                 <AlertTriangle size={12} /> Dark Patterns Detected
               </h5>
-              {renderMarkdown([...result.findings.confirmed, ...result.findings.claimed].map(f => `- ${f}`).join('\n'))}
+              {renderMarkdown(supportedItems(result.findings).map(f => `- ${f}`).join('\n'))}
+              <KnownNote items={result.findings?.known} />
             </div>
           )}
 

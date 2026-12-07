@@ -102,7 +102,7 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
           if (r.watchOutFor) md += `### Watch Out For\n${r.watchOutFor}\n\n`;
           if (r.europeanPerspective) md += `### European Perspective\n${r.europeanPerspective}\n\n`;
         } else {
-          md += `**Score:** ${r.score != null ? `${r.score} / 5` : 'Not assessed — too little evidence'}\n\n`;
+          md += `**Score:** ${r.score != null ? `${r.score} / 5${r.basis === 'knowledge' ? ' (general knowledge only: no page or screenshot backed it)' : ''}` : 'Not assessed — too little evidence'}\n\n`;
           const good = supportedItems(r.strengthFindings);
           const open = [...(r.strengthFindings?.unverified || []), ...(r.findings?.unverified || [])];
           md += `### Strengths\n${good.length ? good.map(f => `- ${f}`).join('\n') : 'None with evidence.'}\n\n`;
@@ -177,7 +177,7 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
           if (r.recommendations)   md += `**CONSIDER (check each against the product first):**\n${r.recommendations}\n\n`;
           if (r.interfacePatterns) md += `**WHERE IT LIVES (UI):**\n${r.interfacePatterns}\n\n`;
           if (r.findings?.confirmed.length) md += `**REMOVE / NEVER ADD:**\n${r.findings.confirmed.map(f => `- ${f}`).join('\n')}\n\n`;
-          if (r.findings?.claimed.length || r.findings?.unverified.length) md += `**CHECK FIRST (not confirmed):**\n${[...r.findings.claimed, ...r.findings.unverified].map(f => `- ${f}`).join('\n')}\n\n`;
+          if (r.findings?.claimed.length || r.findings?.known?.length || r.findings?.unverified.length) md += `**CHECK FIRST (not confirmed):**\n${[...r.findings.claimed, ...(r.findings.known || []), ...r.findings.unverified].map(f => `- ${f}`).join('\n')}\n\n`;
           if (r.strengthFindings?.confirmed.length) md += `**KEEP (do not break):**\n${r.strengthFindings.confirmed.map(f => `- ${f}`).join('\n')}\n\n`;
         }
       } else {

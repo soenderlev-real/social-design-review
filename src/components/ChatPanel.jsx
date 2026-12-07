@@ -14,8 +14,9 @@ function buildReviewContext(platformUrl, platformDescription, results, check) {
     const r = results[c.id];
     if (!r || r.status !== 'done') return;
     ctx += `## ${c.title} — Score: ${r.score != null ? `${r.score}/5` : 'not assessed'}\n`;
-    ctx += `Strengths with evidence: ${supportedItems(r.strengthFindings).join(' | ') || 'none'}\n`;
-    ctx += `Dark patterns with evidence: ${supportedItems(r.findings).join(' | ') || 'none'}\n`;
+    // [KNOWN] items are general knowledge, labelled in their own text.
+    ctx += `Strengths (evidence, or [KNOWN] = general knowledge): ${supportedItems(r.strengthFindings).join(' | ') || 'none'}\n`;
+    ctx += `Dark patterns (evidence, or [KNOWN] = general knowledge): ${supportedItems(r.findings).join(' | ') || 'none'}\n`;
     const open = [...(r.strengthFindings?.unverified || []), ...(r.findings?.unverified || [])];
     if (open.length)           ctx += `NOT verified (never present as fact): ${open.join(' | ')}\n`;
     if (r.assessment)          ctx += `Assessment: ${r.assessment}\n`;

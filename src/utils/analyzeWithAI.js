@@ -3,7 +3,7 @@ import { createProvider } from '../providers';
 import { parseAnalysisResponse, parseDesignResponse } from '../providers/base';
 import { buildFileContext } from './fileProcessing';
 import { collectEvidence, evidenceFor } from './evidence';
-import { CHECK_SYSTEM_PROMPT, buildCheckPrompt, gradeFindings, missingSections, parseCheck, supportedItems } from './reviewCheck';
+import { CHECK_SYSTEM_PROMPT, buildCheckPrompt, evidencedItems, gradeFindings, missingSections, parseCheck, supportedItems } from './reviewCheck';
 
 /**
  * Rebuild directory lines per dimension, loaded once per run. Lazily imported
@@ -101,12 +101,15 @@ export async function analyzeConcept(provider, concept, platformUrl, platformDes
   }
   const findings = gradeFindings(result.darkPatterns, sources, shots);
   const strengthFindings = gradeFindings(result.strengths, sources, shots, { absence: false });
-  // No strength and no problem with evidence: whatever the model says, it is not a score.
+  // No finding with evidence or labelled knowledge: whatever the model says, it
+  // is not a score. A score with knowledge behind it but no evidence says so.
   const supported = supportedItems(findings).length + supportedItems(strengthFindings).length;
+  const evidenced = evidencedItems(findings).length + evidencedItems(strengthFindings).length;
 
   return {
     ...result,
     score: supported ? result.score : null,
+    basis: evidenced ? 'evidence' : supported ? 'knowledge' : null,
     missing: missingSections(result),
     findings,
     strengthFindings,

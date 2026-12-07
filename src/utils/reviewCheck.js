@@ -61,20 +61,30 @@ function quotesSource(item, sources) {
  * sources: pages and documents with text. shots: ids of screenshots the model saw.
  */
 export function gradeFindings(text, sources, shots, { absence = true } = {}) {
-  const confirmed = [], claimed = [], unverified = [];
+  const confirmed = [], claimed = [], known = [], unverified = [];
   for (const item of splitBullets(text)) {
     if (/^\W*none\b/i.test(item)) continue;
-    const tag = item.match(/\[(confirmed|claimed|unknown)\b/i)?.[1]?.toLowerCase();
+    const tag = item.match(/\[(confirmed|claimed|known|unknown)\b/i)?.[1]?.toLowerCase();
+    // General knowledge of the platform: kept, labelled, and needs no source.
+    // An absence ("no visible export") is still not a finding.
+    if (tag === 'known') {
+      (absence && ABSENCE.test(item) ? unverified : known).push(item);
+      continue;
+    }
     const ids = item.match(/\b(?:SHOT|S|D)\d+\b/g) || [];
     const cited = sources.filter(s => s.status === 'read' && ids.includes(s.id));
     const supported = quotesSource(item, cited) || ids.some(id => shots.has(id));
     if (!tag || tag === 'unknown' || !supported || (absence && ABSENCE.test(item))) unverified.push(item);
     else (tag === 'confirmed' ? confirmed : claimed).push(item);
   }
-  return { confirmed, claimed, unverified };
+  return { confirmed, claimed, known, unverified };
 }
 
-export const supportedItems = (g) => [...(g?.confirmed || []), ...(g?.claimed || [])];
+/** Findings that are shown and may carry a score: evidenced, or [KNOWN] and labelled so. */
+export const supportedItems = (g) => [...(g?.confirmed || []), ...(g?.claimed || []), ...(g?.known || [])];
+
+/** Findings backed by this review's own pages, screenshots or documents. */
+export const evidencedItems = (g) => [...(g?.confirmed || []), ...(g?.claimed || [])];
 
 export function missingSections(result) {
   return REQUIRED.filter(k => !result[k]);
@@ -126,7 +136,7 @@ export function buildCheckPrompt(concepts, results, evidence, brief = '') {
 }
 
 refuted: claims the pages above directly contradict, including "there is no X" where a page describes X.
-unsupported: statements of fact about this or any other platform, a study or a law that nothing above supports and that are not marked as uncertain. Screenshots are not shown to you, so leave out what is attributed to one. Opinions and recommendations are not facts.
+unsupported: statements of fact about this or any other platform, a study or a law that nothing above supports and that are not marked as uncertain. Findings tagged [KNOWN] are already labelled as the reviewer's general knowledge: leave them out of unsupported, and list one under cautions only if you know it to be wrong or out of date. Screenshots are not shown to you, so leave out what is attributed to one. Opinions and recommendations are not facts.
 contradictions: dimensions stating incompatible facts about the same feature. Different judgements are fine.
 cautions: a law cited wrongly or without regard to platform size; a private individual named; a comparator credited with something unsupported.`;
 }

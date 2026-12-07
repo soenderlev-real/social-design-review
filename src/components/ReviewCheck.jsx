@@ -13,6 +13,7 @@ function Block({ heading, children }) {
 
 export default function ReviewCheck({ check, results }) {
   const scored = CONCEPTS.filter(c => results[c.id]?.score != null).length;
+  const fromKnowledge = CONCEPTS.filter(c => results[c.id]?.score != null && results[c.id]?.basis === 'knowledge').length;
   const incomplete = CONCEPTS.filter(c => results[c.id]?.missing?.length);
   const read = check.sources.filter(s => s.status === 'read');
 
@@ -20,7 +21,7 @@ export default function ReviewCheck({ check, results }) {
     <div className="border-2 border-dark bg-white p-6 mb-10">
       <h3 className="text-xs font-bold uppercase tracking-widest text-muted mb-3">Review check</h3>
       <p className="text-sm text-darker">
-        {scored} of {CONCEPTS.length} dimensions had enough evidence to score. Based on {read.length} page(s)
+        {scored} of {CONCEPTS.length} dimensions could be scored{fromKnowledge > 0 && `, ${fromKnowledge} of them on general knowledge alone (no page or screenshot backed them)`}. Based on {read.length} page(s)
         or document(s) and {check.screenshots} screenshot(s). An automatic check catches many errors, not all.
       </p>
       {check.error && <p className="text-sm text-rb-red mt-2">The cross-check could not run ({check.error}). Treat findings as unchecked.</p>}
