@@ -176,7 +176,7 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
   const check = {
     sources: sources.map(({ id, url, status }) => ({ id, url, status })),
     screenshots: provider.supportsVision ? processedFiles.filter(f => f.type === 'image').length : 0,
-    refuted: [], unsupported: [], contradictions: [], cautions: [], error: null,
+    refuted: [], stillRefuted: [], unsupported: [], contradictions: [], cautions: [], error: null,
   };
   try {
     onStatus?.('Checking the review against its sources...');
@@ -230,8 +230,12 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
       try {
         const again = await runCheck(redone);
         check.unsupported.push(...again.unsupported);
+        // Kept, so the review can say what the rewrite still got wrong. Before,
+        // the card only said "Not assessed" and the reason was lost.
+        check.stillRefuted = again.refuted;
         for (const r of again.refuted) {
-          results[r.dimension] = { ...results[r.dimension], score: null, disputed: true };
+          const disputes = [...(results[r.dimension].disputes || []), r];
+          results[r.dimension] = { ...results[r.dimension], score: null, disputed: true, disputes };
           onProgress(r.dimension, results[r.dimension], { update: true });
         }
       } catch (err) {

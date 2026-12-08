@@ -102,7 +102,7 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
           if (r.watchOutFor) md += `### Watch Out For\n${r.watchOutFor}\n\n`;
           if (r.europeanPerspective) md += `### European Perspective\n${r.europeanPerspective}\n\n`;
         } else {
-          md += `**Score:** ${r.score != null ? `${r.score} / 5${r.basis === 'knowledge' ? ' (general knowledge only: no page or screenshot backed it)' : ''}` : 'Not assessed — too little evidence'}\n\n`;
+          md += `**Score:** ${r.score != null ? `${r.score} / 5${r.basis === 'knowledge' ? ' (general knowledge only: no page or screenshot backed it)' : ''}` : r.disputed ? 'Removed — the re-analysed text is still refuted by the platform\'s own pages (see Review check)' : 'Not assessed — too little evidence'}\n\n`;
           const good = supportedItems(r.strengthFindings);
           const open = [...(r.strengthFindings?.unverified || []), ...(r.findings?.unverified || [])];
           if (r.assessment) md += `### Assessment\n${r.assessment}\n\n`;

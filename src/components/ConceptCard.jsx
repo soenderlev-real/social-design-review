@@ -10,7 +10,11 @@ const SCORE_STYLES = {
   5: { bg: 'bg-rb-green-tint border-rb-green', text: 'text-rb-green-shade', label: 'Exemplary' },
 };
 
-function ScoreBadge({ score, basis }) {
+function ScoreBadge({ score, basis, disputed }) {
+  if (disputed) {
+    return <span className="inline-flex items-center px-3 py-1 border-2 border-rb-red text-rb-red text-xs font-bold"
+      title="Re-analysed after the check, and the platform's own pages still refute part of it. Open the card to see what.">Score removed</span>;
+  }
   if (score == null) {
     return <span className="inline-flex items-center px-3 py-1 border-2 border-muted text-muted text-xs font-bold">Not assessed</span>;
   }
@@ -92,7 +96,7 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
           {status === 'pending' && <Loader2 size={16} className="animate-spin text-muted" />}
-          {status === 'done' && !isDesignMode && <ScoreBadge score={result.score} basis={result.basis} />}
+          {status === 'done' && !isDesignMode && <ScoreBadge score={result.score} basis={result.basis} disputed={result.disputed} />}
           {status === 'done' && isDesignMode && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 border-2 border-rb-blue bg-rb-blue-tint text-rb-blue-shade text-xs font-bold">
               <Lightbulb size={11} /> Mapped
@@ -166,6 +170,20 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
       {/* Expanded: done — review mode */}
       {isExpanded && status === 'done' && !isDesignMode && (
         <div className="border-t-2 border-dark px-5 pb-6 pt-5 animate-fade-in">
+
+          {result.disputes?.length > 0 && (
+            <div className="mb-6 p-4 bg-rb-red-tint border-2 border-rb-red">
+              <h5 className="text-xs font-bold uppercase tracking-widest text-rb-red mb-2 flex items-center gap-2">
+                <AlertTriangle size={12} /> Score removed
+              </h5>
+              <p className="text-sm text-dark mb-2">This dimension was re-analysed after the check, and the platform's own pages still refute part of it. Read it with that in mind.</p>
+              <ul className="list-disc pl-5 space-y-1">
+                {result.disputes.map((d, i) => (
+                  <li key={i} className="text-sm text-dark">“{d.claim}” — {d.correction} <em>“{d.quote}”</em> [{d.source}]</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {result.assessment && (
             <div className="mb-6 p-5 bg-rb-blue-shade border-2 border-dark">
