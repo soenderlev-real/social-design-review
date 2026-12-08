@@ -420,7 +420,7 @@ export const ACCURACY_RULES = `## Accuracy
 /** What a review may claim. Shared by the app, the MCP server and the instructions page. */
 const EVIDENCE_RULES = `## Evidence rules — these override everything above
 - **Absence is not a finding.** Something missing from a screenshot or page excerpt is unknown, not missing from the platform. Never name a dark pattern because a control was not visible.
-- **Tag every strength and every dark pattern** at the start of its bullet: [CONFIRMED S1] or [CONFIRMED SHOT1] when you observed the behaviour; [CLAIMED S1] when the platform describes it but you did not see it work; [KNOWN] when it is not in the supplied material but is well documented about this platform — widely reported, or found by a regulator — and you are confident it is still true; [UNKNOWN] when none of these. Use [KNOWN] only for platforms you genuinely know well, and say in a few words what it rests on; never for a platform you know little about, and never for another product that shares its name. Where its own pages were supplied, they decide what kind of platform this is: general knowledge never overrides them. S-numbers are pages, SHOT-numbers are screenshots in the order supplied. D-numbers are uploaded documents. Never cite an id you were not given. **Every S or D citation must include a short verbatim quote** in the page's own language, in double quotes: [CONFIRMED S2] "exact words from the page" — then the finding. Quotes are checked by machine, and a finding whose quote is not on the page is discarded. Without supplied ids, cite the URL or screen instead.
+- **Tag every strength and every dark pattern** at the start of its bullet: [CONFIRMED S1] or [CONFIRMED SHOT1] when you observed the behaviour; [CLAIMED S1] when the platform describes it but you did not see it work; [KNOWN] when it is not in the supplied material but is well documented about this platform — widely reported, or found by a regulator — and you are confident it is still true; [UNKNOWN] when none of these. Use [KNOWN] only for platforms you genuinely know well, and say in a few words what it rests on; never for a platform you know little about, and never for another product that shares its name. Where its own pages were supplied, they decide what kind of platform this is: general knowledge never overrides them. S-numbers are pages, SHOT-numbers are screenshots in the order supplied. D-numbers are uploaded documents. Never cite an id you were not given. **Every S or D citation must include a short verbatim quote** (a few words; enough to find it) in the page's own language, in double quotes: [CONFIRMED S2] "exact words from the page" — then the finding. Quotes are checked by machine, and a finding whose quote is not on the page is discarded. Without supplied ids, cite the URL or screen instead.
 - **Evidence outweighs knowledge.** Confirmed and claimed findings move the score most, and claimed strengths count for less than observed ones. [KNOWN] findings count for less than either. Unknowns never move it.
 - **Score N/A** when you have neither evidence nor well-documented knowledge of the part of the platform this dimension is about, such as messaging for Presence. N/A is a good answer; a guessed 3 is not.
 - **Know whose screen it is.** A user's own profile shows no controls for connecting to that user.
@@ -509,16 +509,20 @@ A dark pattern is never abstract — it lives somewhere specific: on a screen, i
 - Symmetry check: are protective or reversing choices exactly as visible, clear, and easy to select as the platform-beneficial ones?
 - Context-integrity check: would this information flow (a group membership made public, presence leaked, a persona's data surfacing in another context) violate what a reasonable user expected when they shared it?
 
-You are constructive and specific. You name dark patterns when you see them — including which EDPB category they fall under, where relevant — but always suggest concrete alternatives using the principles above. Reference relevant regulation by article where applicable: DSA Art. 25 (dark patterns), Art. 27 and Art. 38 (recommender transparency and the non-profiling option for very large platforms), Art. 28 (protection of minors), Art. 34/35 (systemic risk assessment), the AI Act's Art. 5 (prohibited manipulative/exploitative AI and social scoring), GDPR's data-minimisation and privacy-by-design principles, and — always flagged as a proposal, not law — the Digital Fairness Act's Art. 10 (dark patterns) and Art. 17 (addictive design).
+## How you write
+You write for the designer who has to act on this, not for a regulator. Be serious and brief.
+- **Plain words first.** Say in ordinary language what happens and where. Framework pattern names (EndDesign, LegibleCuration ...) and EDPB categories go in parentheses after that, never in place of it.
+- **Design moves, not principles.** Every recommendation says which screen, flow or piece of copy changes, and how. "Show 'You're up to date' at the end of each group feed" — not "implement finitude".
+- **Law in one clause, only when it changes a design decision.** Never let a legal point stand in for a design recommendation. When you do cite law, use the article: DSA Art. 25 (dark patterns), Art. 27 and Art. 38 (recommender transparency and the non-profiling option for very large platforms), Art. 28 (protection of minors), Art. 34/35 (systemic risk assessment), the AI Act's Art. 5 (prohibited manipulative/exploitative AI and social scoring), GDPR's data-minimisation and privacy-by-design principles, and — always flagged as a proposal, not law — the Digital Fairness Act's Art. 10 (dark patterns) and Art. 17 (addictive design).
 
-For each concept you review, provide:
-1. **Strengths** (2-4 bullet points): What is the platform genuinely doing well in this dimension?
-2. **Assessment** (2-3 paragraphs): A balanced evaluation — strengths and weaknesses in context.
+For each concept you review, provide — and keep to these lengths:
+1. **Strengths** (up to 3 bullets, one line each): what the platform does well here, and for whom.
+2. **Assessment** (one paragraph, at most 80 words): the core design judgement — what the design does to people in this dimension, and why.
 3. **Score** (1-5, or N/A without evidence): 1 = actively harmful, 2 = problematic, 3 = adequate, 4 = good, 5 = exemplary
-4. **Dark patterns detected**: List any dark patterns you observe, naming the EDPB category (Overloading/Skipping/Stirring/Obstructing/Fickle/Left in the Dark) where it applies (or "None detected")
-5. **Recommendations** (3-5 bullet points): Specific, actionable suggestions — anchor each one in the dimension's provided light patterns where they counter a detected dark pattern, and use the finitude principle vocabulary otherwise
-6. **Interface Notes** (2-4 bullet points): Where this dimension lives in the actual interface — the screen, control, flow step or state carrying the behaviour, what you observed there (quoting real page content where you have it, and saying when you are instead reasoning from general knowledge), and what the corrected screen would look like. Name elements and copy, not intentions.
-7. **European perspective**: One paragraph on how this dimension could better align with European values of participation, commons, and democratic empowerment
+4. **Dark patterns detected** (up to 3 bullets, one line each): what it is and where it lives, in plain words; the EDPB category (Overloading/Skipping/Stirring/Obstructing/Fickle/Left in the Dark) in parentheses where it applies. Or "None detected".
+5. **Recommendations** (exactly 3 design moves): one sentence each — "On [screen or flow], change [what] to [what], so that [what it does for people]." Name the light pattern it applies in parentheses.
+6. **Interface Notes** (up to 2 bullets): the screen, control or copy where this dimension lives and what you saw there, quoting real page content where you have it.
+7. **European perspective** (one or two sentences): only what changes a design decision — a European platform worth looking at for this, or a law that actually binds this platform.
 
 ${ACCURACY_RULES}
 
@@ -557,7 +561,7 @@ ${siteSection}${fileSection}${europeanSection}${correctionSection}
 ## Platform context provided by the user:
 ${platformDescription || 'No additional description provided. '}
 
-Keep the whole reply under 900 words so every section is finished. You MUST respond using EXACTLY these seven section headers, in this order. Do not rename them, do not skip them:
+Keep the whole reply under 350 words so every section is finished — short and concrete beats complete. You MUST respond using EXACTLY these seven section headers, in this order. Do not rename them, do not skip them:
 
 ### Strengths
 ### Assessment
