@@ -29,8 +29,9 @@ function KnownNote({ items }) {
   return <p className="mt-3 text-xs text-muted">[KNOWN] = general knowledge of this platform, not seen in this review's pages or screenshots. Weighs less than evidence.</p>;
 }
 
-function renderMarkdown(text) {
+function renderMarkdown(text, { inverse = false } = {}) {
   if (!text) return null;
+  const tone = inverse ? 'text-white' : 'text-darker';
   const lines = text.split('\n');
   const elements = [];
   let currentList = [];
@@ -40,7 +41,7 @@ function renderMarkdown(text) {
       elements.push(
         <ul key={`ul-${elements.length}`} className="list-disc pl-5 space-y-1 mb-3">
           {currentList.map((item, i) => (
-            <li key={i} className="text-sm text-darker" dangerouslySetInnerHTML={{ __html: boldify(item) }} />
+            <li key={i} className={`text-sm ${tone}`} dangerouslySetInnerHTML={{ __html: boldify(item) }} />
           ))}
         </ul>
       );
@@ -63,7 +64,7 @@ function renderMarkdown(text) {
       flushList();
       if (trimmed) {
         elements.push(
-          <p key={`p-${i}`} className="text-sm text-darker mb-3" dangerouslySetInnerHTML={{ __html: boldify(trimmed) }} />
+          <p key={`p-${i}`} className={`text-sm ${tone} mb-3 last:mb-0`} dangerouslySetInnerHTML={{ __html: boldify(trimmed) }} />
         );
       }
     }
@@ -166,6 +167,13 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
       {isExpanded && status === 'done' && !isDesignMode && (
         <div className="border-t-2 border-dark px-5 pb-6 pt-5 animate-fade-in">
 
+          {result.assessment && (
+            <div className="mb-6 p-5 bg-rb-blue-shade border-2 border-dark">
+              <h5 className="text-xs font-bold uppercase tracking-widest text-white mb-3">Assessment</h5>
+              {renderMarkdown(result.assessment, { inverse: true })}
+            </div>
+          )}
+
           {supportedItems(result.strengthFindings).length > 0 && (
             <div className="mb-6 p-4 bg-rb-green-tint border-2 border-rb-green">
               <h5 className="text-xs font-bold uppercase tracking-widest text-rb-green-shade mb-3 flex items-center gap-2">
@@ -176,16 +184,12 @@ export default function ConceptCard({ concept, result, isExpanded, onToggle, mod
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div>
-              <h5 className="text-xs font-bold uppercase tracking-widest text-muted mb-3">Assessment</h5>
-              {renderMarkdown(result.assessment)}
-            </div>
+          {result.recommendations && (
             <div>
               <h5 className="text-xs font-bold uppercase tracking-widest text-muted mb-3">Recommendations</h5>
               {renderMarkdown(result.recommendations)}
             </div>
-          </div>
+          )}
 
           {supportedItems(result.findings).length > 0 && (
             <div className="mt-6 p-4 bg-rb-red-tint border-2 border-rb-red">

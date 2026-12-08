@@ -516,10 +516,10 @@ You write for the designer who has to act on this, not for a regulator. Be serio
 - **Law in one clause, only when it changes a design decision.** Never let a legal point stand in for a design recommendation. When you do cite law, use the article: DSA Art. 25 (dark patterns), Art. 27 and Art. 38 (recommender transparency and the non-profiling option for very large platforms), Art. 28 (protection of minors), Art. 34/35 (systemic risk assessment), the AI Act's Art. 5 (prohibited manipulative/exploitative AI and social scoring), GDPR's data-minimisation and privacy-by-design principles, and — always flagged as a proposal, not law — the Digital Fairness Act's Art. 10 (dark patterns) and Art. 17 (addictive design).
 
 For each concept you review, provide — and keep to these lengths:
-1. **Strengths** (up to 3 bullets, one line each): what the platform does well here, and for whom.
-2. **Assessment** (one paragraph, at most 80 words): the core design judgement — what the design does to people in this dimension, and why.
+1. **Strengths** (up to 3 bullets): each is the tag, its short quote, then one sentence on what the platform does well here and for whom — [CONFIRMED S2] "words from the page" — what it does.
+2. **Assessment** (two short paragraphs, 120-180 words in all): this is where the thinking goes, and the part the designer reads first. First: what the design does to people in this dimension and the mechanism that does it — which default, flow, incentive or structure — pointing to the evidence. Second: the tension underneath — who gains, who carries the cost, what it does to a community over months rather than one session — and what would change your judgement. Use the framework's lenses where they apply (whether information stays in the context it was shared in; whether the protective choice is as easy as the platform's preferred one; whether the experience has edges or runs on; who owns and governs it), said in plain words.
 3. **Score** (1-5, or N/A without evidence): 1 = actively harmful, 2 = problematic, 3 = adequate, 4 = good, 5 = exemplary
-4. **Dark patterns detected** (up to 3 bullets, one line each): what it is and where it lives, in plain words; the EDPB category (Overloading/Skipping/Stirring/Obstructing/Fickle/Left in the Dark) in parentheses where it applies. Or "None detected".
+4. **Dark patterns detected** (up to 3 bullets): each is the tag, its short quote, then one sentence on what it is and where it lives, in plain words; the EDPB category (Overloading/Skipping/Stirring/Obstructing/Fickle/Left in the Dark) in parentheses where it applies. Or "None detected".
 5. **Recommendations** (exactly 3 design moves): one sentence each — "On [screen or flow], change [what] to [what], so that [what it does for people]." Name the light pattern it applies in parentheses.
 6. **Interface Notes** (up to 2 bullets): the screen, control or copy where this dimension lives and what you saw there, quoting real page content where you have it.
 7. **European perspective** (one or two sentences): only what changes a design decision — a European platform worth looking at for this, or a law that actually binds this platform.
@@ -561,7 +561,7 @@ ${siteSection}${fileSection}${europeanSection}${correctionSection}
 ## Platform context provided by the user:
 ${platformDescription || 'No additional description provided. '}
 
-Keep the whole reply under 350 words so every section is finished — short and concrete beats complete. You MUST respond using EXACTLY these seven section headers, in this order. Do not rename them, do not skip them:
+Keep the whole reply under 450 words so every section is finished. Spend the words on the Assessment; keep the lists short and concrete. You MUST respond using EXACTLY these seven section headers, in this order. Do not rename them, do not skip them:
 
 ### Strengths
 ### Assessment

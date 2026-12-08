@@ -105,8 +105,8 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
           md += `**Score:** ${r.score != null ? `${r.score} / 5${r.basis === 'knowledge' ? ' (general knowledge only: no page or screenshot backed it)' : ''}` : 'Not assessed — too little evidence'}\n\n`;
           const good = supportedItems(r.strengthFindings);
           const open = [...(r.strengthFindings?.unverified || []), ...(r.findings?.unverified || [])];
-          md += `### Strengths\n${good.length ? good.map(f => `- ${f}`).join('\n') : 'None with evidence.'}\n\n`;
           if (r.assessment) md += `### Assessment\n${r.assessment}\n\n`;
+          md += `### Strengths\n${good.length ? good.map(f => `- ${f}`).join('\n') : 'None with evidence.'}\n\n`;
           const found = supportedItems(r.findings);
           md += `### Dark Patterns Detected\n${found.length ? found.map(f => `- ${f}`).join('\n') : 'None with evidence.'}\n\n`;
           if (open.length) md += `### To Verify (not findings)\n${open.map(f => `- ${f}`).join('\n')}\n\n`;
