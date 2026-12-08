@@ -142,8 +142,10 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
   // Local Ollama runs sequentially to avoid overloading the local model.
   // Cloud batches are 3, not 5: at ~7.4k tokens per call a batch of 5 costs
   // ~37k, which exceeds a 30k-TPM key's entire per-minute budget in one go.
+  // The hosted key is this site's own, with limits far above that, so it runs
+  // six at a time: two rounds instead of four.
   const isLocal = providerId === 'ollama';
-  const CONCURRENCY = isLocal ? 1 : 3;
+  const CONCURRENCY = isLocal ? 1 : providerId === 'hosted-mistral' ? 6 : 3;
 
   const euExamples = await loadEuropeanExamples(concepts);
   const results = {};
@@ -198,21 +200,27 @@ export async function analyzeAll(providerId, apiKey, concepts, platformUrl, plat
     };
     if (!concepts.some(c => results[c.id]?.status === 'done')) throw new Error('no dimension was analysed');
     Object.assign(check, await runCheck(results));
-    for (const concept of concepts) {
-      const corrections = check.refuted.filter(r => r.dimension === concept.id);
-      if (!corrections.length) continue;
-      onStatus?.(`Re-analysing ${concept.title} with corrections...`);
-      try {
-        const fixed = await withRetry(
-          () => analyzeConcept(provider, concept, platformUrl, platformDescription, sources, processedFiles, euExamples[concept.id], corrections),
-          { label: concept.title, onStatus }
-        );
-        results[concept.id] = { status: 'done', ...fixed, corrected: true };
-      } catch {
-        // Keep the text, but a score resting on a refuted claim is not a score.
-        results[concept.id] = { ...results[concept.id], score: null };
-      }
-      onProgress(concept.id, results[concept.id], { update: true });
+    // Corrections run in parallel, in the same batch size as the analysis.
+    // One after another, three of them took a minute and a half.
+    const toFix = concepts
+      .map(concept => ({ concept, corrections: check.refuted.filter(r => r.dimension === concept.id) }))
+      .filter(x => x.corrections.length);
+    for (let i = 0; i < toFix.length; i += CONCURRENCY) {
+      const batch = toFix.slice(i, i + CONCURRENCY);
+      onStatus?.(`Re-analysing ${batch.map(x => x.concept.title).join(', ')} with corrections...`);
+      await Promise.all(batch.map(async ({ concept, corrections }) => {
+        try {
+          const fixed = await withRetry(
+            () => analyzeConcept(provider, concept, platformUrl, platformDescription, sources, processedFiles, euExamples[concept.id], corrections),
+            { label: concept.title, onStatus }
+          );
+          results[concept.id] = { status: 'done', ...fixed, corrected: true };
+        } catch {
+          // Keep the text, but a score resting on a refuted claim is not a score.
+          results[concept.id] = { ...results[concept.id], score: null };
+        }
+        onProgress(concept.id, results[concept.id], { update: true });
+      }));
     }
     // Check the rewrites too. What is still refuted loses its score. Their old
     // unsupported statements went with the old text, so those are replaced.
