@@ -11,7 +11,12 @@ import { OllamaProvider } from './ollama';
 export const PROVIDERS = [
   {
     id: 'hosted-mistral',
-    name: 'Free for Rebuild Helsinki (Mistral Large)',
+    // The proxy asks for mistral-large-latest. Mistral does not publish what the
+    // alias points to; in December 2026 it is taken to be Mistral Large 4: the
+    // live model reasons before it answers (Large 4 is a hybrid reasoning
+    // model), and Large 3 is deprecated with Large 4 named as its replacement.
+    // Check this label when Mistral releases a new Large.
+    name: "Free for Rebuild'ers (Mistral Large 4)",
     description: 'No API key needed · EU-hosted · shared key, fair-use limited',
     category: 'hosted',
     supportsVision: true,
@@ -53,7 +58,7 @@ export const PROVIDERS = [
   {
     id: 'mistral',
     name: 'Mistral AI',
-    description: 'European alternative · vision via Pixtral',
+    description: 'European alternative · Mistral Large 4, reads images too',
     category: 'cloud',
     supportsVision: true,
     keyPlaceholder: 'your-mistral-key',
