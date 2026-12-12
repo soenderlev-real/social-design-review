@@ -5,6 +5,6 @@
  * importing the ~136KB dataset, which is lazily loaded everywhere else.
  * Regenerate alongside rebuildDirectory.js if the directory is re-scraped.
  */
-export const REBUILD_COUNT = 624;
-export const REBUILD_COUNTRIES = 35;
-export const REBUILD_SNAPSHOT = '2026-11-01';
+export const REBUILD_COUNT = 696;
+export const REBUILD_COUNTRIES = 34;
+export const REBUILD_SNAPSHOT = '2026-12-12';

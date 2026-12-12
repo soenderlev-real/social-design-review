@@ -35,7 +35,7 @@ const GROUP_IDS = FRAMEWORK_REFERENCE.map(g => g.id);
 // Counted, not written down: the regulatory group grew from 7 to 8 and the
 // hardcoded figure in this description would have gone quietly stale.
 const GROUP_SIZE = Object.fromEntries(FRAMEWORK_REFERENCE.map(g => [g.id, g.items.length]));
-const COUNTRIES = [...new Set(REBUILD_DIRECTORY.map(e => e.country))].sort();
+const COUNTRIES = [...new Set(REBUILD_DIRECTORY.map(e => e.country).filter(Boolean))].sort();
 const CATEGORIES = [...new Set(REBUILD_DIRECTORY.flatMap(e => e.categories))].sort();
 
 /** Every tool answers with JSON — agents parse it; people reading it still can. */
