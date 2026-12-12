@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import LandingView from './components/LandingView';
 import ReviewDashboard from './components/ReviewDashboard';
 import GuidedWalkthrough from './components/GuidedWalkthrough';
@@ -27,6 +27,11 @@ export default function App() {
     track: 'dimensions',
   });
 
+  // A covenant session started from a review (beta) keeps that review mounted,
+  // hidden, so "Back to the review" returns to it instead of re-running it.
+  const [covenantSeed, setCovenantSeed] = useState(null);
+  const reviewScrollRef = useRef(0);
+
   useEffect(() => {
     function onHashChange() {
       setView(v => (v === 'review' || v === 'guide' || v === 'covenant' ? v : viewFromHash()));
@@ -36,11 +41,26 @@ export default function App() {
   }, []);
 
   function handleStartReview(cfg) {
+    setCovenantSeed(null);
     setConfig(cfg);
     setView(cfg.mode === 'guide' ? 'guide' : cfg.mode === 'covenant' ? 'covenant' : 'review');
   }
 
+  function handleStartCovenantFromReview(seed) {
+    reviewScrollRef.current = window.scrollY;
+    setCovenantSeed(seed);
+    setView('covenant');
+    window.scrollTo(0, 0);
+  }
+
+  function handleBackToReview() {
+    setView('review');
+    setCovenantSeed(null);
+    requestAnimationFrame(() => window.scrollTo(0, reviewScrollRef.current));
+  }
+
   function handleBackToLanding() {
+    setCovenantSeed(null);
     setView('landing');
     if (window.location.hash) window.history.pushState('', document.title, window.location.pathname + window.location.search);
   }
@@ -84,10 +104,12 @@ export default function App() {
             apiKey={config.apiKey}
             platformDescription={config.platformDescription}
             ollamaConfig={config.ollamaConfig}
-            onBack={handleBackToLanding}
+            seed={covenantSeed}
+            onBack={covenantSeed ? handleBackToReview : handleBackToLanding}
           />
         )}
-        {view === 'review' && (
+        {(view === 'review' || (view === 'covenant' && covenantSeed)) && (
+          <div className={view === 'review' ? undefined : 'hidden'}>
           <ReviewDashboard
             mode={config.mode}
             providerId={config.providerId}
@@ -97,7 +119,9 @@ export default function App() {
             ollamaConfig={config.ollamaConfig}
             processedFiles={config.processedFiles}
             onBack={handleBackToLanding}
+            onStartCovenant={handleStartCovenantFromReview}
           />
+          </div>
         )}
       </main>
       <footer className="border-t border-gray-200 py-6 text-center text-sm text-gray-400">

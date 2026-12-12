@@ -14,7 +14,8 @@
  */
 
 import { FRAMEWORK_REFERENCE } from './frameworkReference';
-import { ACCURACY_RULES } from './framework';
+import { ACCURACY_RULES, CONCEPTS } from './framework';
+import { supportedItems, splitBullets } from '../utils/reviewCheck';
 
 const COVENANTS = FRAMEWORK_REFERENCE.find(g => g.id === 'covenants');
 export const COVENANT_SOURCE = COVENANTS.source;
@@ -71,10 +72,90 @@ function ideaBlock(idea) {
   return idea ? `The platform, as described so far:\n"""\n${idea}\n"""\n\n` : '';
 }
 
+const clip = (s, n) => {
+  const t = String(s).replace(/\s+/g, ' ').trim();
+  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
+};
+// "[CONFIRMED S7] \"quote\" — note" -> "\"quote\" — note": the tier matters to the review, not here.
+const untag = (s) => s.replace(/^\[[^\]]*\]\s*/, '');
+
+/**
+ * A review or design workshop, boiled down to what a covenant session can use
+ * (beta): per dimension, what already holds and what would break a covenant,
+ * plus the sentences where the analysis named a covenant outright. Only
+ * findings the review kept as supported go in; "to verify" items stay out.
+ */
+export function buildCovenantSeed({ mode, platformUrl = '', platformDescription = '', results = {} }) {
+  const isDesign = mode === 'design';
+  const covenants = COVENANT_STEPS.filter(s => !s.preamble);
+  const mentions = Object.fromEntries(covenants.map(s => [s.id, []]));
+  const blocks = [];
+  for (const c of CONCEPTS) {
+    const r = results[c.id];
+    if (r?.status !== 'done') continue;
+    const lines = [];
+    if (isDesign) {
+      splitBullets(r.suggestions || '').slice(0, 2).forEach(x => lines.push(`Suggested: ${clip(x, 200)}`));
+      splitBullets(r.watchOutFor || '').slice(0, 2).forEach(x => lines.push(`Watch out for: ${clip(x, 200)}`));
+    } else {
+      supportedItems(r.strengthFindings).slice(0, 2).forEach(x => lines.push(`Holds: ${clip(untag(x), 200)}`));
+      supportedItems(r.findings).slice(0, 2).forEach(x => lines.push(`Dark pattern: ${clip(untag(x), 200)}`));
+    }
+    if (lines.length) blocks.push(`${c.title}${!isDesign && r.score != null ? ` (${r.score}/5)` : ''}\n${lines.map(l => `- ${l}`).join('\n')}`);
+
+    const text = [r.assessment, r.considerations, r.suggestions, r.watchOutFor, r.europeanPerspective].filter(Boolean).join(' ');
+    // "... tension. (Structural kindness.) Next ..." — the covenant in brackets
+    // closes the sentence before it, so it goes back there.
+    const sentences = [];
+    for (let piece of text.split(/(?<=[.!?])\s+/)) {
+      const lead = piece.match(/^\([^)]*\)\s*/);
+      if (lead && sentences.length) {
+        sentences[sentences.length - 1] += ` ${lead[0].trim()}`;
+        piece = piece.slice(lead[0].length);
+      }
+      if (piece.trim()) sentences.push(piece);
+    }
+    for (const sentence of sentences) {
+      for (const s of covenants) {
+        if (mentions[s.id].length < 3 && sentence.toLowerCase().includes(s.title.toLowerCase())) {
+          mentions[s.id].push(`${c.title}: ${clip(sentence.replace(/[*_]/g, ''), 280)}`);
+        }
+      }
+    }
+  }
+  return {
+    from: isDesign ? 'design' : 'review',
+    platformUrl: isDesign ? '' : platformUrl,
+    description: platformDescription,
+    brief: blocks.join('\n\n'),
+    mentions,
+  };
+}
+
+/** What the platform is, for the prompts: a seeded session knows its address. */
+export function seedIdea(seed, fallback = '') {
+  if (!seed) return fallback;
+  return [seed.platformUrl && `Web address: ${seed.platformUrl}`, seed.description].filter(Boolean).join('\n');
+}
+
+function seedBlock(seed, step) {
+  if (!seed) return '';
+  const what = seed.from === 'design'
+    ? 'their design workshop found (a concept, not yet built)'
+    : `an AI review of ${seed.platformUrl || 'their platform'} found`;
+  let p = `## What ${what}\nA starting point, not their words: they decide what to commit to.\n${seed.brief || 'Nothing specific.'}\n\n`;
+  const named = step && !step.preamble ? seed.mentions?.[step.id] : null;
+  if (named?.length) p += `Where it named ${step.title}:\n${named.map(m => `- ${m}`).join('\n')}\n\n`;
+  return p;
+}
+
 /** Introduce a step and ask what they will commit to. */
-export function buildCovenantAskPrompt(step, idea, { isFirst = false, previous = null } = {}) {
-  let p = ideaBlock(idea);
-  if (isFirst) {
+export function buildCovenantAskPrompt(step, idea, { isFirst = false, previous = null, seed = null } = {}) {
+  let p = ideaBlock(idea) + seedBlock(seed, step);
+  const source = seed?.from === 'design' ? 'design workshop' : 'review';
+  if (isFirst && seed) {
+    p += `This is the first turn. Welcome them in one sentence: you will help them turn what their ${source} found into their platform's covenant — first who it serves, then five commitments, one at a time. The findings are a starting point; they decide what goes in. For each step, you will draft a line they can keep or change, and they can type "write the letter" whenever they want the covenant written from what they have kept so far.\n\n`;
+  } else if (isFirst) {
     p += `This is the first turn. Welcome them in one sentence: you will help them write their platform's covenant — first who it serves, then five commitments, one at a time. For each, you will draft a line they can keep or change, and they can type "write the letter" whenever they want the covenant written from what they have kept so far.\n\n`;
   } else if (previous?.kept) {
     p += `They kept their commitment for "${previous.title}". Acknowledge it in a few words at most, then move on.\n\n`;
@@ -84,18 +165,24 @@ export function buildCovenantAskPrompt(step, idea, { isFirst = false, previous =
 
   if (step.preamble) {
     p += `## Now: ${step.title}\n${step.shortDesc}\n\n`;
+    if (seed) {
+      p += `In one sentence, say what the findings and description above suggest: the platform's name and web address, what it is for, who owns it and how it is paid for — only what they actually say. Then ask ONE question with two parts: is that right (they correct anything wrong or missing), and whose interests come first when the people using it and the platform pull apart? Do not ask again for anything you have just summarised. End with the question.`;
+      return p;
+    }
     p += `Ask, as ONE question, for the platform's name and web address, what it is for, who owns it and how it is paid for, and whose interests come first when the people using it and the platform pull apart. End with the question.`;
     return p;
   }
   p += `## Now: ${step.title}\n${step.shortDesc}\n\n`;
   p += `Context (for you, do not recite it):\n${step.promptContext}\n\n`;
-  p += `In two or three sentences, speaking to them as "you", say what this covenant would ask of a platform like theirs. Do not write it as "we": nothing is theirs until they say it, and the commitment is drafted only after they answer. Then ask ONE question that gets at what they are willing to commit to here, and what already holds today. End with the question.`;
+  p += `In two or three sentences, speaking to them as "you", say what this covenant would ask of a platform like theirs. Do not write it as "we": nothing is theirs until they say it, and the commitment is drafted only after they answer. `;
+  if (seed) p += `Then, in one or two sentences, point to what their ${source} found that bears on it — something that already seems to hold, or something that would break it — naming the dimension. If nothing above bears on it, say so plainly. `;
+  p += `Then ask ONE question that gets at what they are willing to commit to here, and what already holds today. End with the question.`;
   return p;
 }
 
 /** Draft their answer back as a commitment block, or rework it. */
-export function buildCovenantDraftPrompt(step, idea, answer, { previousDraft = null, change = null } = {}) {
-  let p = ideaBlock(idea);
+export function buildCovenantDraftPrompt(step, idea, answer, { previousDraft = null, change = null, seed = null } = {}) {
+  let p = ideaBlock(idea) + seedBlock(seed, step);
   p += `## ${step.preamble ? 'Their preamble' : `Covenant: ${step.title}`}\n${step.shortDesc}\n\n`;
   p += `What they said:\n"""\n${answer}\n"""\n\n`;
   if (previousDraft && change) {
@@ -108,7 +195,9 @@ export function buildCovenantDraftPrompt(step, idea, answer, { previousDraft = n
     return p;
   }
   p += `Write their commitment as exactly this block, then one short line after it:\n\n**Commitment:** We ...\n**How to check:** ...\n**Status:** True today | Committed by <month year> | Not yet\n\n`;
-  p += `After the block: if what they said is vague, or nothing anyone could look at would show it, say so in one sentence and make the block a version that could be checked — by naming where it could be shown, not by adding features, systems or promises they did not mention. Otherwise write: "Keep it, or tell me what to change."`;
+  p += `After the block: if what they said is vague, or nothing anyone could look at would show it, say so in one sentence and make the block a version that could be checked — by naming where it could be shown, not by adding features, systems or promises they did not mention. `;
+  if (seed) p += `Use the findings above only as a check, never as a source of commitments: if they say something holds today and a finding contradicts it, say so in one sentence, naming the dimension, and keep their status — they decide. `;
+  p += `Otherwise write: "Keep it, or tell me what to change."`;
   return p;
 }
 

@@ -4,13 +4,15 @@ import { analyzeAll, designAll } from '../utils/analyzeWithAI';
 import ConceptCard from './ConceptCard';
 import ScoreRadar from './ScoreRadar';
 import RadialFramework from './RadialFramework';
-import { Loader2, Download, RotateCcw, ChevronsDownUp, ChevronsUpDown, Bot, Rocket } from 'lucide-react';
+import { Loader2, Download, RotateCcw, ChevronsDownUp, ChevronsUpDown, Bot, Rocket, ScrollText, ArrowRight } from 'lucide-react';
 import ChatPanel from './ChatPanel';
 import ReviewCheck, { checkToMarkdown } from './ReviewCheck';
 import { supportedItems } from '../utils/reviewCheck';
 import { buildLovableUrl } from '../utils/lovable';
+import { buildCovenantSeed } from '../data/covenantLetter';
+import { BetaTag } from './CovenantWriter';
 
-export default function ReviewDashboard({ mode = 'review', providerId, apiKey, platformUrl, platformDescription, ollamaConfig, processedFiles = [], onBack }) {
+export default function ReviewDashboard({ mode = 'review', providerId, apiKey, platformUrl, platformDescription, ollamaConfig, processedFiles = [], onBack, onStartCovenant }) {
   const isDesignMode = mode === 'design';
   const [results, setResults] = useState({});
   const [check, setCheck] = useState(null);
@@ -204,6 +206,10 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
     URL.revokeObjectURL(blobUrl);
   }
 
+  function handleStartCovenant() {
+    onStartCovenant(buildCovenantSeed({ mode, platformUrl, platformDescription, results }));
+  }
+
   function handlePrototypeInLovable() {
     const { url } = buildLovableUrl(platformDescription, CONCEPTS, results);
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -337,6 +343,29 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
           onToggle={handleToggle}
           mode={mode}
         />
+
+        {/* Hand-off to a covenant session, seeded with these findings (beta) */}
+        {onStartCovenant && !isRunning && completedCount > 0 && (
+          <div className="border-2 border-dark bg-white p-6 mt-10 flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="flex-1">
+              <h3 className="font-bold text-dark text-sm flex items-center gap-2">
+                <ScrollText size={16} className="flex-shrink-0" /> Turn this into a covenant <BetaTag />
+              </h3>
+              <p className="text-xs text-darker mt-1 max-w-2xl leading-relaxed">
+                Write your platform's own covenant with the Rebuild design covenants, starting from what this
+                {isDesignMode ? ' workshop' : ' review'} found: who you serve, then five commitments people can check. You decide
+                what goes in, and leave with a letter for people and a file for AI agents.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleStartCovenant}
+              className="flex-shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 bg-dark text-light border-2 border-dark hover:bg-darker transition-colors text-sm font-bold"
+            >
+              Start writing <ArrowRight size={14} />
+            </button>
+          </div>
+        )}
 
         {/* Chat panel — both modes */}
         <ChatPanel

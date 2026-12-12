@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, Loader2, RotateCcw, ScrollText, Check, SkipForward, HelpCircle, FileText, FileJson, ExternalLink } from 'lucide-react';
+import { Send, Loader2, RotateCcw, ScrollText, Check, SkipForward, HelpCircle, FileText, FileJson, ExternalLink, ArrowLeft } from 'lucide-react';
 import * as Icons from 'lucide-react';
 import { Bubble } from './GuidedWalkthrough';
 import { createProvider } from '../providers';
@@ -7,8 +7,15 @@ import { createPacer } from '../utils/streamPacer';
 import {
   COVENANT_STEPS, COVENANT_SYSTEM_PROMPT, COVENANT_SOURCE, NOT_CERTIFIED,
   buildCovenantAskPrompt, buildCovenantDraftPrompt, buildCovenantLetterPrompt,
-  parseCovenant, covenantToMarkdown, covenantToJson, statusLabel,
+  parseCovenant, covenantToMarkdown, covenantToJson, statusLabel, seedIdea,
 } from '../data/covenantLetter';
+
+/** The beta tag for sessions seeded from a review or design workshop. */
+export function BetaTag() {
+  return (
+    <span className="inline-block text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 bg-rb-blue-shade text-white align-middle">Beta</span>
+  );
+}
 
 const LETTER_PATTERNS = /^\s*(write (the|my|our) (letter|covenant)|wrap[\s-]?up|finish|done)\s*[.!]?\s*$/i;
 const KEEP_PATTERNS = /^\s*(keep( it)?|ok(ay)?|yes|yep|good|looks good|fine|perfect|accept|next|that'?s (it|right|good))\s*[.!]?\s*$/i;
@@ -69,7 +76,12 @@ function LetterCard({ covenant }) {
   );
 }
 
-export default function CovenantWriter({ providerId, apiKey, platformDescription, ollamaConfig, onBack }) {
+/**
+ * seed (beta): what a review or design workshop found, from buildCovenantSeed.
+ * With one, each step points to the findings that bear on it and each draft is
+ * checked against them, and onBack returns to that review instead of the start.
+ */
+export default function CovenantWriter({ providerId, apiKey, platformDescription, ollamaConfig, seed = null, onBack }) {
   const [messages, setMessages] = useState([]);
   const [stepIndex, setStepIndex] = useState(0);
   const [phase, setPhase] = useState('ask');          // 'ask': waiting for their answer · 'confirm': a draft is on screen
@@ -88,6 +100,8 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
 
   const step = COVENANT_STEPS[stepIndex];
   const finished = !!covenant;
+  const idea = seedIdea(seed, platformDescription);
+  const sourceLabel = seed?.from === 'design' ? 'workshop' : 'review';
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading, covenant]);
 
@@ -140,11 +154,11 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
     setAnswer('');
     setDraft('');
     const s = COVENANT_STEPS[index];
-    await streamTurn(buildCovenantAskPrompt(s, platformDescription, opts), current, { conceptId: s.id });
+    await streamTurn(buildCovenantAskPrompt(s, idea, { ...opts, seed }), current, { conceptId: s.id });
   }
 
   async function drafted(text, current, opts = {}) {
-    const out = await streamTurn(buildCovenantDraftPrompt(step, platformDescription, text, opts), current, { conceptId: step.id });
+    const out = await streamTurn(buildCovenantDraftPrompt(step, idea, text, { ...opts, seed }), current, { conceptId: step.id });
     if (out) {
       // Only the block is kept: the line after it is talk, not covenant.
       const block = out.split('\n').filter(l => /^\s*\*\*[^*]+:\*\*/.test(l)).join('\n');
@@ -192,7 +206,7 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
     setIsLoading(true);
     setError('');
     setMessages([...current, { role: 'assistant', content: 'Writing your covenant from what you kept…', isWrapUp: true }]);
-    const prompt = buildCovenantLetterPrompt(platformDescription, finalKept, allSkipped);
+    const prompt = buildCovenantLetterPrompt(idea, finalKept, allSkipped);
     try {
       let result = null, lastError = null;
       for (let attempt = 0; attempt < 2 && !result; attempt++) {
@@ -264,7 +278,9 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-2.5 sm:py-4">
           <div className="flex items-center gap-3">
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-muted mb-0.5">Write your covenant</p>
+              <p className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-muted mb-0.5 flex items-center gap-2">
+                Write your covenant {seed && <BetaTag />}
+              </p>
               <h2 className="text-sm sm:text-lg font-bold text-dark flex items-center gap-2 min-w-0">
                 {!finished && (
                   <span className="w-5 h-5 sm:w-6 sm:h-6 border-2 border-dark flex items-center justify-center flex-shrink-0">
@@ -278,10 +294,16 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
               <div className="text-lg sm:text-2xl font-bold text-dark">{done}<span className="text-muted">/{COVENANT_STEPS.length}</span></div>
               <div className="text-[10px] sm:text-xs text-muted uppercase tracking-widest">Steps</div>
             </div>
-            {finished && (
+            {finished && !seed && (
               <button onClick={onBack} aria-label="Start over"
                 className="flex items-center gap-2 px-2 sm:px-4 py-1.5 sm:py-2 bg-dark text-light border-2 border-dark hover:bg-darker transition-colors text-sm font-bold">
                 <RotateCcw size={14} /> <span className="hidden sm:inline">Start over</span>
+              </button>
+            )}
+            {seed && (
+              <button onClick={onBack} aria-label={`Back to the ${sourceLabel}`}
+                className={`flex items-center gap-2 px-2 sm:px-4 py-1.5 sm:py-2 border-2 border-dark transition-colors text-sm font-bold ${finished ? 'bg-dark text-light hover:bg-darker' : 'text-dark hover:bg-dark hover:text-light'}`}>
+                <ArrowLeft size={14} /> <span className="hidden sm:inline">Back to the {sourceLabel}</span>
               </button>
             )}
           </div>
@@ -301,6 +323,13 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
             <p className="text-xs text-muted">
               Who you serve, then five commitments · keep or change each draft · type <strong className="text-darker">write the letter</strong> when you're ready
             </p>
+            {seed && (
+              <p className="text-xs text-darker mt-1">
+                <BetaTag />{' '}
+                Starting from your {sourceLabel}{seed.platformUrl ? ` of ${seed.platformUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : ''}: each step points to what it
+                found. The findings are a starting point; only what you say goes in the covenant.
+              </p>
+            )}
           </div>
         </div>
 
