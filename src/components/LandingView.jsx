@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy } from 'lucide-react';
+import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy, ScrollText } from 'lucide-react';
 import { PROVIDERS } from '../providers';
 import * as Icons from 'lucide-react';
 import { CONCEPTS } from '../data/framework';
@@ -223,6 +223,22 @@ export default function LandingView({ onStart, onReadingList }) {
    * no key. Only offered when a hosted provider exists, so a deployment
    * without one shows nothing rather than a button that 503s.
    */
+  /** Straight into writing a covenant, on the hosted key like the guided sessions. */
+  function startCovenant() {
+    if (!hostedProvider) return;
+    onStart({
+      mode: 'covenant',
+      providerId: hostedProvider.id,
+      apiKey: '',
+      platformUrl: '',
+      platformDescription: '',
+      ollamaConfig: undefined,
+      processedFiles: [],
+      startConceptId: null,
+      track: 'covenants',
+    });
+  }
+
   function startGuidedSession(startConceptId = null, track = 'dimensions') {
     if (!hostedProvider) return;
     onStart({
@@ -450,6 +466,23 @@ export default function LandingView({ onStart, onReadingList }) {
                           Work through the {title.toLowerCase()} in a guided session
                           <ArrowRight size={13} className="flex-shrink-0" />
                         </button>
+                      )}
+                      {hostedProvider && id === 'covenants' && (
+                        <div className="mt-4">
+                          <button
+                            type="button"
+                            onClick={startCovenant}
+                            className="inline-flex items-center gap-2 text-xs font-bold text-dark underline underline-offset-4 decoration-2 hover:text-rb-blue-shade transition-colors"
+                          >
+                            <ScrollText size={14} className="flex-shrink-0" />
+                            Write your platform's covenant
+                            <ArrowRight size={13} className="flex-shrink-0" />
+                          </button>
+                          <p className="text-xs text-muted mt-1 max-w-2xl">
+                            State what your platform stands on, in your own words: who it serves and five commitments
+                            people can check. You leave with a letter for people and a file for AI agents.
+                          </p>
+                        </div>
                       )}
                     </div>
                   )}

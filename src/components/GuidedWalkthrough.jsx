@@ -86,7 +86,7 @@ function DimensionChip({ concept, isWrapUp }) {
   );
 }
 
-function Bubble({ msg, items }) {
+export function Bubble({ msg, items }) {
   const isUser = msg.role === 'user';
   const concept = msg.conceptId ? (items || CONCEPTS).find(c => c.id === msg.conceptId) : null;
   return (

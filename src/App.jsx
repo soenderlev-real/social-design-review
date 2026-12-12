@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import LandingView from './components/LandingView';
 import ReviewDashboard from './components/ReviewDashboard';
 import GuidedWalkthrough from './components/GuidedWalkthrough';
+import CovenantWriter from './components/CovenantWriter';
 import InstructionsView from './components/InstructionsView';
 import ReadingListView from './components/ReadingListView';
 import Header from './components/Header';
@@ -28,7 +29,7 @@ export default function App() {
 
   useEffect(() => {
     function onHashChange() {
-      setView(v => (v === 'review' || v === 'guide' ? v : viewFromHash()));
+      setView(v => (v === 'review' || v === 'guide' || v === 'covenant' ? v : viewFromHash()));
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -36,7 +37,7 @@ export default function App() {
 
   function handleStartReview(cfg) {
     setConfig(cfg);
-    setView(cfg.mode === 'guide' ? 'guide' : 'review');
+    setView(cfg.mode === 'guide' ? 'guide' : cfg.mode === 'covenant' ? 'covenant' : 'review');
   }
 
   function handleBackToLanding() {
@@ -74,6 +75,15 @@ export default function App() {
             ollamaConfig={config.ollamaConfig}
             startConceptId={config.startConceptId}
             track={config.track}
+            onBack={handleBackToLanding}
+          />
+        )}
+        {view === 'covenant' && (
+          <CovenantWriter
+            providerId={config.providerId}
+            apiKey={config.apiKey}
+            platformDescription={config.platformDescription}
+            ollamaConfig={config.ollamaConfig}
             onBack={handleBackToLanding}
           />
         )}

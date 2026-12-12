@@ -1,0 +1,219 @@
+/**
+ * Write your covenant: a platform states, in its own words, what it commits
+ * to under the Rebuild design covenants, and leaves with a letter for people
+ * and the same content as JSON for agents.
+ *
+ * The guided sessions question a platform against the covenants. This turns
+ * them round: a covenant in the article's sense is a commitment someone could
+ * check, so each step ends in one — a statement, where to check it, and an
+ * honest status — that the team keeps or rewrites before moving on.
+ *
+ * The letter's frame (title, date, "not certified by Rebuild") is added here in
+ * code, never by the model, so no wording the model chooses can make a
+ * platform's own promises look like an endorsement.
+ */
+
+import { FRAMEWORK_REFERENCE } from './frameworkReference';
+import { ACCURACY_RULES } from './framework';
+
+const COVENANTS = FRAMEWORK_REFERENCE.find(g => g.id === 'covenants');
+export const COVENANT_SOURCE = COVENANTS.source;
+
+const ICONS = {
+  'transparency-of-allegiance': 'Eye',
+  'intentional-human-agency': 'Hand',
+  'richness-over-reach': 'Compass',
+  'structural-kindness': 'Heart',
+  'sovereignty-of-human-context': 'KeyRound',
+};
+
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** Step 0 is who the platform serves; then one step per covenant. */
+export const COVENANT_STEPS = [
+  {
+    id: 'who-you-serve',
+    title: 'Who you serve',
+    icon: 'Users',
+    shortDesc: 'What the platform is, who owns it and pays for it, and whose interests come first when they pull apart.',
+    preamble: true,
+  },
+  ...COVENANTS.items.map(i => ({
+    id: slug(i.name),
+    title: i.name,
+    icon: ICONS[slug(i.name)] || 'Circle',
+    shortDesc: i.desc,
+    promptContext: i.promptContext,
+    keyQuestion: i.keyQuestion,
+  })),
+];
+
+export const COVENANT_SYSTEM_PROMPT = `You help the team behind a social platform write its covenant: a short public statement of what the platform commits to, written with the Rebuild design covenants, for the people who use it and for the AI agents that act in it.
+
+Your perspective is rooted in European values: democratic participation, the commons, community empowerment, data sovereignty, human dignity.
+
+## What a covenant is here
+A commitment someone could check, not a mission statement. The Rebuild design covenants are five commitments drafted in the Rebuild sessions, themselves still a draft: Transparency of allegiance, Intentional human agency, Richness over reach, Structural kindness, Sovereignty of human context. The covenant you help write is the platform's own: their words, their promises. It is not a certification, and you never suggest that Rebuild has approved or will approve it.
+
+## How every commitment is written
+- **First person plural, plain words, one or two sentences.** "We ..." No PR language: no "we care deeply", "we value your privacy", "best-in-class".
+- **Concrete.** It names what a person will see or be able to do, or what the platform will not do.
+- **Checkable.** "How to check" names where anyone could verify it: a screen or setting, a public document, a published number, the source code. If nothing could show it, say so and offer a version that could be checked.
+- **Honest status.** "True today" only when they say it already holds. "Committed by <month year>" when they give a date. Otherwise "Not yet". Never raise a status they did not give.
+- **Only what they said.** Never add a promise they did not make. Committing to less is fine; a covenant that overpromises is worse than none.
+
+## Register
+Warm, direct and brief: a facilitator helping a team find its words, not a lawyer drafting terms. Under 150 words a turn.
+
+${ACCURACY_RULES}`;
+
+function ideaBlock(idea) {
+  return idea ? `The platform, as described so far:\n"""\n${idea}\n"""\n\n` : '';
+}
+
+/** Introduce a step and ask what they will commit to. */
+export function buildCovenantAskPrompt(step, idea, { isFirst = false, previous = null } = {}) {
+  let p = ideaBlock(idea);
+  if (isFirst) {
+    p += `This is the first turn. Welcome them in one sentence: you will help them write their platform's covenant — first who it serves, then five commitments, one at a time. For each, you will draft a line they can keep or change, and they can type "write the letter" whenever they want the covenant written from what they have kept so far.\n\n`;
+  } else if (previous?.kept) {
+    p += `They kept their commitment for "${previous.title}". Acknowledge it in a few words at most, then move on.\n\n`;
+  } else if (previous?.skipped) {
+    p += `They chose not to commit on "${previous.title}" yet. Acknowledge that in a few words without judgement — committing to less is honest — then move on.\n\n`;
+  }
+
+  if (step.preamble) {
+    p += `## Now: ${step.title}\n${step.shortDesc}\n\n`;
+    p += `Ask, as ONE question, for the platform's name and web address, what it is for, who owns it and how it is paid for, and whose interests come first when the people using it and the platform pull apart. End with the question.`;
+    return p;
+  }
+  p += `## Now: ${step.title}\n${step.shortDesc}\n\n`;
+  p += `Context (for you, do not recite it):\n${step.promptContext}\n\n`;
+  p += `In two or three sentences, speaking to them as "you", say what this covenant would ask of a platform like theirs. Do not write it as "we": nothing is theirs until they say it, and the commitment is drafted only after they answer. Then ask ONE question that gets at what they are willing to commit to here, and what already holds today. End with the question.`;
+  return p;
+}
+
+/** Draft their answer back as a commitment block, or rework it. */
+export function buildCovenantDraftPrompt(step, idea, answer, { previousDraft = null, change = null } = {}) {
+  let p = ideaBlock(idea);
+  p += `## ${step.preamble ? 'Their preamble' : `Covenant: ${step.title}`}\n${step.shortDesc}\n\n`;
+  p += `What they said:\n"""\n${answer}\n"""\n\n`;
+  if (previousDraft && change) {
+    p += `Your previous draft:\n"""\n${previousDraft}\n"""\n\nWhat they want changed:\n"""\n${change}\n"""\n\nRedraft it with that change and nothing else.\n\n`;
+  }
+
+  if (step.preamble) {
+    p += `Write it as exactly this block, then one short line after it:\n\n**Who we are:** <name> (<web address, if they gave one>) is ...\n**Who owns us and pays for us:** ...\n**Whose interests come first:** ...\n\n`;
+    p += `Use only what they told you. Where they did not say, write "not stated" rather than guess. After the block, write: "Keep it, or tell me what to change."`;
+    return p;
+  }
+  p += `Write their commitment as exactly this block, then one short line after it:\n\n**Commitment:** We ...\n**How to check:** ...\n**Status:** True today | Committed by <month year> | Not yet\n\n`;
+  p += `After the block: if what they said is vague, or nothing anyone could look at would show it, say so in one sentence and make the block a version that could be checked — by naming where it could be shown, not by adding features, systems or promises they did not mention. Otherwise write: "Keep it, or tell me what to change."`;
+  return p;
+}
+
+/** The kept drafts turned into the covenant's content, as JSON. */
+export function buildCovenantLetterPrompt(idea, kept, skipped) {
+  const preamble = kept.find(k => k.preamble);
+  const commitments = kept.filter(k => !k.preamble);
+  let p = ideaBlock(idea);
+  p += `Turn what they kept into their covenant. Use only what is below. Do not add, strengthen or soften anything, and keep their wording wherever it is already clear.\n\n`;
+  p += `## Who they serve\n${preamble ? preamble.draft : 'They did not finish this step. Take the platform name from the description above if there is one; otherwise use "Our platform", and keep the preamble to what is known.'}\n\n`;
+  p += `## Commitments they kept\n`;
+  p += commitments.length
+    ? commitments.map(c => `### ${c.title} (id: ${c.id})\n${c.draft}`).join('\n\n')
+    : 'None.';
+  p += `\n\n## Covenants they have not committed on yet\n`;
+  p += skipped.length ? skipped.map(s => `- ${s.title}: ${s.shortDesc}`).join('\n') : 'None.';
+  p += `\n\nReply with JSON only, inside a \`\`\`json block, in exactly this shape:\n`;
+  p += `{"platformName": "...", "platformUrl": "the web address, or empty", "preamble": "two or three sentences in first person plural: who we are, who owns and pays for us, whose interests come first", "commitments": [{"covenant": "<id from above>", "statement": "We ...", "check": "...", "status": "true-today | committed | not-yet", "by": "month year, or empty"}], "notYet": ["one sentence per covenant they have not committed on, in first person plural, saying plainly that we do not yet make that commitment and, in a few words, what it would ask of us"]}`;
+  return p;
+}
+
+const STATUSES = new Set(['true-today', 'committed', 'not-yet']);
+
+/** "theta.dk" -> "https://theta.dk"; anything that is not a web address -> "". */
+function normaliseUrl(raw) {
+  const v = typeof raw === 'string' ? raw.trim() : '';
+  if (!v) return '';
+  const withScheme = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+  try { return new URL(withScheme).hostname.includes('.') ? withScheme : ''; } catch { return ''; }
+}
+
+/** The model's JSON, checked and completed. Throws if it is not usable. */
+export function parseCovenant(text) {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const raw = fenced ? fenced[1] : text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
+  const data = JSON.parse(raw);
+  const byId = new Map(COVENANT_STEPS.filter(s => !s.preamble).map(s => [s.id, s]));
+  const commitments = (Array.isArray(data.commitments) ? data.commitments : [])
+    .filter(c => c && byId.has(c.covenant) && typeof c.statement === 'string' && c.statement.trim())
+    .map(c => ({
+      covenant: c.covenant,
+      title: byId.get(c.covenant).title,
+      statement: c.statement.trim(),
+      check: typeof c.check === 'string' ? c.check.trim() : '',
+      status: STATUSES.has(c.status) ? c.status : 'not-yet',
+      by: c.status === 'committed' && typeof c.by === 'string' ? c.by.trim() : '',
+    }));
+  return {
+    platformName: (typeof data.platformName === 'string' && data.platformName.trim()) || 'Our platform',
+    platformUrl: normaliseUrl(data.platformUrl),
+    preamble: typeof data.preamble === 'string' ? data.preamble.trim() : '',
+    commitments,
+    notYet: (Array.isArray(data.notYet) ? data.notYet : []).filter(s => typeof s === 'string' && s.trim()).map(s => s.trim()),
+    date: new Date().toISOString().slice(0, 10),
+  };
+}
+
+export function statusLabel(c) {
+  if (c.status === 'true-today') return 'True today';
+  if (c.status === 'committed') return c.by ? `Committed by ${c.by}` : 'Committed';
+  return 'Not yet';
+}
+
+export const NOT_CERTIFIED = (name) =>
+  `These are ${name}'s own commitments. They are not certified or endorsed by Rebuild.`;
+
+/** The letter for people. */
+export function covenantToMarkdown(c) {
+  let md = `# The ${c.platformName} covenant\n\n`;
+  md += `*Written with the [Rebuild design covenants](${COVENANT_SOURCE.url}) · version 1 · ${c.date}*  \n`;
+  md += `*${NOT_CERTIFIED(c.platformName)}*\n\n`;
+  if (c.preamble) md += `## Who we serve\n\n${c.preamble}\n\n`;
+  if (c.commitments.length) {
+    md += `## Our commitments\n\n`;
+    c.commitments.forEach((x, i) => {
+      md += `### ${i + 1}. ${x.title}\n\n${x.statement}\n\n`;
+      if (x.check) md += `**How to check:** ${x.check}  \n`;
+      md += `**Status:** ${statusLabel(x)}\n\n`;
+    });
+  }
+  if (c.notYet.length) md += `## What we don't promise yet\n\n${c.notYet.map(s => `- ${s}`).join('\n')}\n\n`;
+  md += `---\n\nA machine-readable version of this covenant, for AI agents, is published as covenant.json.\n`;
+  return md;
+}
+
+/** The same covenant for agents. */
+export function covenantToJson(c) {
+  return {
+    type: 'platform-covenant',
+    version: 1,
+    date: c.date,
+    platform: { name: c.platformName, ...(c.platformUrl ? { url: c.platformUrl } : {}) },
+    writtenWith: { name: 'Rebuild design covenants (draft)', url: COVENANT_SOURCE.url },
+    certified: false,
+    note: NOT_CERTIFIED(c.platformName),
+    whoWeServe: c.preamble,
+    commitments: c.commitments.map(x => ({
+      covenant: x.covenant,
+      title: x.title,
+      statement: x.statement,
+      howToCheck: x.check,
+      status: x.status,
+      ...(x.by ? { by: x.by } : {}),
+    })),
+    notYet: c.notYet,
+    generatedWith: 'The Social Design Tools — https://socialdesignframework.eu',
+  };
+}
