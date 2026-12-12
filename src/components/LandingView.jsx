@@ -20,13 +20,13 @@ const RESOURCES = [
   },
   {
     icon: Users,
-    title: 'Workshop Kit — Helsinki',
-    desc: 'Run the framework as a workshop: the session structure, exercises and materials used in Helsinki.',
+    title: 'Workshop Kit',
+    desc: 'Run the framework as a workshop: the session structure, exercises and materials.',
     href: 'https://claude.ai/code/artifact/1f8a2687-1589-4c53-8e70-08b5d4b37a64',
   },
   {
     icon: Smile,
-    title: 'Workshop Kit — Helsinki, for kids',
+    title: 'Workshop Kit for kids',
     desc: 'The same platform-design workshop, adapted for children — simpler language, hands-on exercises.',
     href: 'https://claude.ai/code/artifact/a544e152-b418-4226-92a8-384d9adc97ba',
   },
@@ -884,17 +884,16 @@ export default function LandingView({ onStart, onReadingList }) {
           </button>
         </form>
 
-        {/* Get involved — the one card from the old grid that was never about
-            a form step, so it keeps a place of its own */}
-        <div className="mt-10 border-2 border-dark bg-rb-blue-tint p-6">
-          <h3 className="font-bold text-sm text-dark mb-2 flex items-center gap-2">
-            <GitFork size={16} className="flex-shrink-0" /> Get involved &amp; send feedback
-          </h3>
-          <p className="text-xs text-darker leading-relaxed mb-4 max-w-2xl">
-            Fork it — add dimensions, support new providers, or adapt the tool for your own research and community.
-            Or just tell us what worked, what did not, and what the framework is missing.
-          </p>
-          <div className="flex flex-wrap gap-3">
+        {/* Build on it: the code and the MCP endpoint, the two ways to take the
+            framework into your own work, side by side under the form */}
+        <div className="mt-10 border-2 border-dark bg-rb-blue-tint grid grid-cols-1 lg:grid-cols-2">
+          <div className="p-6 border-b-2 lg:border-b-0 lg:border-r-2 border-dark">
+            <h3 className="font-bold text-sm text-dark mb-2 flex items-center gap-2">
+              <GitFork size={16} className="flex-shrink-0" /> Open source on GitHub
+            </h3>
+            <p className="text-xs text-darker leading-relaxed mb-4">
+              Fork it — add dimensions, support new providers, or adapt the tool for your own research and community.
+            </p>
             <a
               href="https://github.com/soenderlev-real/social-design-review"
               target="_blank"
@@ -903,12 +902,17 @@ export default function LandingView({ onStart, onReadingList }) {
             >
               <GitFork size={13} /> View on GitHub <ExternalLink size={11} />
             </a>
-            <a
-              href={FEEDBACK_MAILTO}
-              className="inline-flex items-center gap-2 px-4 py-2 border-2 border-dark bg-white text-dark hover:bg-dark hover:text-light transition-colors text-xs font-bold"
-            >
-              <MessageSquare size={13} /> Send feedback
-            </a>
+          </div>
+          <div className="p-6 min-w-0">
+            <h3 className="font-bold text-sm text-dark mb-2 flex items-center gap-2">
+              <Terminal size={16} className="flex-shrink-0" /> Use the framework from your own AI tools
+            </h3>
+            <p className="text-xs text-darker leading-relaxed mb-4">
+              The framework, the finitude and regulatory lenses, and all {REBUILD_COUNT} European
+              platforms are available over the Model Context Protocol, so Claude, Cursor or any
+              agent can read them directly. No key needed.
+            </p>
+            <McpEndpoint />
           </div>
         </div>
 
@@ -959,21 +963,26 @@ export default function LandingView({ onStart, onReadingList }) {
               );
             })}
           </div>
+        </div>
+      </section>
 
-          <div className="mt-10 border-2 border-dark bg-white p-6">
-            <div className="flex items-start gap-3 mb-3">
-              <Terminal size={18} className="text-dark flex-shrink-0 mt-0.5" />
-              <div>
-                <h3 className="font-bold text-sm text-dark mb-1">Use the framework from your own AI tools</h3>
-                <p className="text-xs text-muted leading-relaxed max-w-2xl">
-                  The framework, the finitude and regulatory lenses, and all {REBUILD_COUNT} European
-                  platforms are available over the Model Context Protocol, so Claude, Cursor or any
-                  agent can read them directly. No key needed.
-                </p>
-              </div>
-            </div>
-            <McpEndpoint />
+      {/* Feedback, last: the thing to do once you have used it */}
+      <section className="bg-white border-t-2 border-dark">
+        <div className="max-w-5xl mx-auto px-6 py-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 className="text-base font-bold text-dark mb-1 flex items-center gap-2">
+              <MessageSquare size={16} className="flex-shrink-0" /> Send feedback
+            </h2>
+            <p className="text-xs text-darker leading-relaxed max-w-xl">
+              Tell us what worked, what did not, and what the framework is missing.
+            </p>
           </div>
+          <a
+            href={FEEDBACK_MAILTO}
+            className="flex-shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 border-2 border-dark bg-dark text-light hover:bg-darker transition-colors text-xs font-bold"
+          >
+            <MessageSquare size={13} /> Send feedback
+          </a>
         </div>
       </section>
 
