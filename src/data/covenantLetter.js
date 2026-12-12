@@ -165,8 +165,9 @@ export function buildCovenantAskPrompt(step, idea, { isFirst = false, previous =
 
   if (step.preamble) {
     p += `## Now: ${step.title}\n${step.shortDesc}\n\n`;
-    if (seed) {
-      p += `In one sentence, say what the findings and description above suggest: the platform's name and web address, what it is for, who owns it and how it is paid for — only what they actually say. Then ask ONE question with two parts: is that right (they correct anything wrong or missing), and whose interests come first when the people using it and the platform pull apart? Do not ask again for anything you have just summarised. End with the question.`;
+    // With a description or a review behind it, confirm rather than re-ask.
+    if (seed || idea) {
+      p += `In one sentence, say what the ${seed ? 'findings and description' : 'description'} above suggest${seed ? '' : 's'}: the platform's name and web address, what it is for, who owns it and how it is paid for — only what they actually say. Then ask ONE question with two parts: is that right (they correct anything wrong or missing), and whose interests come first when the people using it and the platform pull apart? Do not ask again for anything you have just summarised. End with the question.`;
       return p;
     }
     p += `Ask, as ONE question, for the platform's name and web address, what it is for, who owns it and how it is paid for, and whose interests come first when the people using it and the platform pull apart. End with the question.`;

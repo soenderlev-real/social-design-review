@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy, ScrollText } from 'lucide-react';
+import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy, ScrollText, FileJson, ShieldCheck } from 'lucide-react';
 import { PROVIDERS } from '../providers';
 import * as Icons from 'lucide-react';
+import { BetaTag } from './CovenantWriter';
 import { CONCEPTS } from '../data/framework';
 import { REBUILD_COUNT, REBUILD_COUNTRIES } from '../data/rebuildDirectoryMeta';
 import { FRAMEWORK_REFERENCE, REFERENCE_FACILITATION } from '../data/frameworkReference';
@@ -155,10 +156,16 @@ const MODE_FEATURES = {
     { icon: Download,      title: 'Export the session',     body: 'Answers, wrap-up and full transcript as Markdown — a workshop record.' },
     { icon: Rocket,        title: 'Prototype in Lovable',   body: 'Turn what your team decided into a build brief, in one click.' },
   ],
+  covenant: [
+    { icon: ScrollText,    title: 'Five commitments, in your words', body: 'Who you serve, then one commitment per Rebuild design covenant: keep, change or skip each draft.' },
+    { icon: ShieldCheck,   title: 'Checkable, not PR',     body: 'Every commitment names where anyone can check it and an honest status. Vague promises get pushed back.' },
+    { icon: FileText,      title: 'A letter for people',   body: 'The covenant laid out as a letter, downloadable as Markdown to publish on your site.' },
+    { icon: FileJson,      title: 'covenant.json for agents', body: 'The same commitments as structured data, for AI agents that read your platform.' },
+  ],
 };
 
 export default function LandingView({ onStart, onReadingList }) {
-  const [mode, setMode] = useState('review'); // 'review' | 'design'
+  const [mode, setMode] = useState('review'); // 'review' | 'design' | 'guide' | 'covenant'
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [provider, setProvider] = useState('anthropic');
   const [url, setUrl] = useState('');
@@ -279,7 +286,7 @@ export default function LandingView({ onStart, onReadingList }) {
     setError('');
     if (mode === 'review' && !url.trim()) { setError('Please enter a platform URL'); return; }
     if (mode === 'design' && !description.trim()) { setError('Please describe your platform idea'); return; }
-    // guide mode needs nothing — the walkthrough works with or without an idea
+    // guide and covenant need nothing — both work with or without a description
     if (isOllama) {
       if (!apiKey.trim()) { setError('Please enter the Ollama endpoint URL'); return; }
       if (ollamaStatus !== 'connected') { setError('Cannot connect to Ollama. Check the endpoint URL and that Ollama is running.'); return; }
@@ -294,7 +301,7 @@ export default function LandingView({ onStart, onReadingList }) {
       apiKey: apiKey.trim(),
       platformDescription: description.trim(),
       ollamaConfig: isOllama ? { endpoint: apiKey.trim(), modelName: selectedModel } : undefined,
-      processedFiles,
+      processedFiles: mode === 'covenant' ? [] : processedFiles,
     });
   }
 
@@ -477,6 +484,7 @@ export default function LandingView({ onStart, onReadingList }) {
                             <ScrollText size={14} className="flex-shrink-0" />
                             Write your platform's covenant
                             <ArrowRight size={13} className="flex-shrink-0" />
+                            <BetaTag />
                           </button>
                           <p className="text-xs text-muted mt-1 max-w-2xl">
                             State what your platform stands on, in your own words: who it serves and five commitments
@@ -514,10 +522,10 @@ export default function LandingView({ onStart, onReadingList }) {
               <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">1</span>
               <div>
                 <h2 className="text-base font-bold text-dark">Choose what you want to do</h2>
-                <p className="text-xs text-muted">Review an existing platform, design a new one, or learn the framework</p>
+                <p className="text-xs text-muted">Review an existing platform, design a new one, learn the framework, or write your platform's covenant</p>
               </div>
             </div>
-            <div className="px-6 py-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="px-6 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <button
                 type="button"
                 onClick={() => { setMode('review'); setError(''); }}
@@ -551,6 +559,17 @@ export default function LandingView({ onStart, onReadingList }) {
                   A guided walkthrough, one dimension at a time, applying each to your own idea. Works as a team workshop.
                 </div>
               </button>
+              <button
+                type="button"
+                onClick={() => { setMode('covenant'); setError(''); }}
+                className={`p-5 border-2 text-left transition-colors ${mode === 'covenant' ? 'border-dark bg-dark text-light' : 'border-dark bg-light hover:bg-lighter text-dark'}`}
+              >
+                <ScrollText size={18} className="mb-3" />
+                <div className="font-bold text-sm mb-1 flex items-center gap-2 flex-wrap">Write a covenant <BetaTag /></div>
+                <div className={`text-xs leading-relaxed ${mode === 'covenant' ? 'text-lighter' : 'text-muted'}`}>
+                  State what your platform stands on: who it serves and five commitments people can check, as a letter and a file for agents.
+                </div>
+              </button>
             </div>
 
             {/* What this mode gives you — toggles with the selection above */}
@@ -567,7 +586,10 @@ export default function LandingView({ onStart, onReadingList }) {
             <div className="px-6 pt-5 pb-4 flex items-center gap-3">
               <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">2</span>
               <div>
-                {mode === 'guide' ? (
+                {mode === 'covenant' ? (
+                  <><h2 className="text-base font-bold text-dark">Which platform is the covenant for?</h2>
+                  <p className="text-xs text-muted">Optional — the session asks who you serve first, so you can also leave this blank</p></>
+                ) : mode === 'guide' ? (
                   <><h2 className="text-base font-bold text-dark">What are you working on?</h2>
                   <p className="text-xs text-muted">Optional — the walkthrough adapts to your idea, but works without one</p></>
                 ) : mode === 'review' ? (
@@ -596,12 +618,14 @@ export default function LandingView({ onStart, onReadingList }) {
                 <label className="text-xs font-bold uppercase tracking-widest text-muted mb-2 block">
                   {mode === 'design'
                     ? 'Platform idea'
-                    : <> Platform {mode === 'guide' ? 'or idea' : 'description'} <span className="text-muted font-normal normal-case tracking-normal">(optional)</span></>}
+                    : <> Platform {mode === 'guide' ? 'or idea' : mode === 'covenant' ? '' : 'description'} <span className="text-muted font-normal normal-case tracking-normal">(optional)</span></>}
                 </label>
                 <textarea
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  placeholder={mode === 'guide'
+                  placeholder={mode === 'covenant'
+                    ? "Optional — its name, web address and a line about what it is for, who owns it and how it is paid for."
+                    : mode === 'guide'
                     ? "Optional — a sentence or two about what you're building, or the idea you're carrying. Leave blank to explore the framework on its own."
                     : mode === 'review'
                       ? "Describe the platform's purpose, target audience, business model, key features..."
@@ -616,7 +640,9 @@ export default function LandingView({ onStart, onReadingList }) {
             </div>
           </div>
 
-          {/* Step 3 — File upload */}
+          {/* Step 3 — File upload. Not offered for a covenant: the session
+              works from what the team says, so files would go unread. */}
+          {mode !== 'covenant' && (
           <div className="border-2 border-t-0 border-dark bg-white mb-0">
             <div className="px-6 pt-5 pb-4 flex items-center gap-3">
               <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">3</span>
@@ -705,11 +731,12 @@ export default function LandingView({ onStart, onReadingList }) {
               ))}
             </div>
           </div>
+          )}
 
           {/* Step 4 — LLM chooser */}
           <div className="border-2 border-t-0 border-dark bg-white mb-0">
             <div className="px-6 pt-5 pb-4 flex items-center gap-3">
-              <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">4</span>
+              <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">{mode === 'covenant' ? 3 : 4}</span>
               <div>
                 <h2 className="text-base font-bold text-dark">Choose your LLM</h2>
                 <p className="text-xs text-muted">Start free on a shared EU-hosted key, or bring your own — Anthropic, OpenAI, Mistral, Gemini, Groq, Together.ai or LLMBase. Your key stays in your browser; Ollama runs fully offline.</p>
@@ -920,7 +947,7 @@ export default function LandingView({ onStart, onReadingList }) {
             type="submit"
             className="w-full bg-dark text-light border-2 border-dark py-4 font-bold text-sm hover:bg-darker transition-colors flex items-center justify-center gap-2 mt-6"
           >
-            {mode === 'review' ? 'Start Review' : mode === 'guide' ? 'Start Walkthrough' : 'Start Design Workshop'} <ArrowRight size={16} />
+            {mode === 'review' ? 'Start Review' : mode === 'guide' ? 'Start Walkthrough' : mode === 'covenant' ? 'Start Writing Your Covenant' : 'Start Design Workshop'} <ArrowRight size={16} />
           </button>
         </form>
 

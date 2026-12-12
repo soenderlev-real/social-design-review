@@ -279,7 +279,7 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
           <div className="flex items-center gap-3">
             <div className="flex-1 min-w-0">
               <p className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-muted mb-0.5 flex items-center gap-2">
-                Write your covenant {seed && <BetaTag />}
+                Write your covenant <BetaTag />
               </p>
               <h2 className="text-sm sm:text-lg font-bold text-dark flex items-center gap-2 min-w-0">
                 {!finished && (
