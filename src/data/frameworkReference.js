@@ -130,9 +130,26 @@ export const FINITUDE_PRINCIPLES = FRAMEWORK_REFERENCE
  * framework.js, so adding a group means editing one file.
  */
 export const REFERENCE_FACILITATION = {
-  // A unit for listings only. With no framing or wrap-up there is no guided
-  // session for this group yet, and the landing page offers none.
-  covenants: { label: 'Design covenants', unit: 'covenant' },
+  covenants: {
+    label: 'Design covenants',
+    unit: 'covenant',
+    framing: `## What this group is
+Five commitments drafted in the Rebuild sessions for social platforms in which people and AI agents meet. They are called covenants because they are meant to be committed to and measured, not only agreed with. The idea underneath: the words a platform uses for itself decide what it measures, and what it measures decides how it behaves. Call it a shop and you optimise for sales; call it matchmaking and you optimise for good matches.
+
+They are a draft. Rebuild says itself that they still have to be turned into practical, measurable commitments. Use them to ask hard questions, not as a standard to certify against, and never tell someone their platform "meets" or "fails" a covenant.
+
+## Facilitating this group
+- **Ask for the evidence, not the intention.** A covenant is a commitment someone could check. If they say "we're transparent", ask where in the product a person would see it.
+- **Name the metric.** For each covenant, ask what they measure today and whether that number pulls with or against it.
+- **Agents count.** Several covenants bite hardest once something acts in the platform — an assistant, an automation, a recommender. Ask where those are, or will be.
+- **Say when it meets the business model.** Transparency of allegiance and structural kindness often run into how the platform makes money. When they do, say so plainly rather than smoothing it over.`,
+    wrapUp: [
+      ['Where you already keep the covenants', 'The commitments their answers show they already honour, in their own terms, and where in the product a person would see it. Two short paragraphs.'],
+      ['Where a covenant would be broken today', 'Two or three places their answers show a covenant the platform could not yet keep. Name the covenant and the specific answer. A wrap-up that finds nothing here is not reading carefully.'],
+      ['What you measure, and what it rewards', 'One paragraph: the metrics their answers imply, and which covenant each pulls with or against. If they named none, say which measure they most need to decide on.'],
+      ['Three commitments worth making first', 'Three concrete commitments, each tied to a covenant by name and phrased as something they could publish and be held to, with the screen or flow that would show it. Ordered by what would matter most.'],
+    ],
+  },
 
   finitude: {
     label: 'Finitude principles',

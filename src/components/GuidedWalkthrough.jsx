@@ -132,8 +132,9 @@ export default function GuidedWalkthrough({
   providerId, apiKey, platformDescription, ollamaConfig,
   startConceptId = null, track = 'dimensions', onBack,
 }) {
-  // Four tracks share this component: the framework dimensions, and the three
-  // reference groups (finitude principles, UI patterns, EU instruments). Same
+  // Five tracks share this component: the framework dimensions, and the four
+  // reference groups (finitude principles, UI patterns, EU instruments, design
+  // covenants). Same
   // loop, different vocabulary and framing — so a new group needs no changes
   // here, only an entry in frameworkReference.js.
   const ref = track === 'dimensions' ? null : referenceTrack(track);

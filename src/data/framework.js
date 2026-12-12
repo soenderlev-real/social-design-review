@@ -839,8 +839,8 @@ export function buildGuideExplorePrompt(concept, idea, kind, question, reference
 }
 
 // ─── Reference-group tracks ─────────────────────────────────────────────────
-// One track machine drives the finitude principles, the UI patterns and the
-// regulatory instruments. What differs per group is its framing and wrap-up
+// One track machine drives the finitude principles, the UI patterns, the
+// regulatory instruments and the design covenants. What differs per group is its framing and wrap-up
 // spec, which live beside the content in frameworkReference.js — so adding a
 // group means editing that file, not this one.
 
@@ -913,7 +913,11 @@ export function buildReferenceWrapUpPrompt(track, idea, answers, covered, total)
     p += `### ${heading}\n${spec}\n\n`;
   });
   if (covered < total) {
-    p += `Where relevant, note which ${track.unit}s they have not yet worked through and what those would ask of them.\n\n`;
+    // Named here: told only to "note which" were left, the model guessed and
+    // described ones that are not in the group at all.
+    const done = new Set(answers.map(a => a.title));
+    const left = track.items.filter(i => !done.has(i.title));
+    p += `Where relevant, note which ${track.unit}s they have not yet worked through and what those would ask of them. They are exactly these, and no others:\n${left.map(i => `- ${i.title}: ${i.shortDesc}`).join('\n')}\n\n`;
   }
   p += `Write to them as "you". Be specific to what they actually said — a generic summary is worse than none.`;
 

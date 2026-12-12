@@ -761,6 +761,7 @@ export function referencesForConcept(conceptId, limit = 5) {
     'finitude': 'finitude-lineage',
     'ui-patterns': 'interaction-design',
     'regulatory': null,          // no curated section — the prompt says so plainly
+    'covenants': null,           // a 2026 draft with no reading list of its own yet
   };
   if (conceptId && conceptId.includes(':')) {
     const mapped = TRACK_SECTIONS[conceptId.split(':')[0]];
