@@ -4,7 +4,7 @@ import { PROVIDERS } from '../providers';
 import * as Icons from 'lucide-react';
 import { CONCEPTS } from '../data/framework';
 import { REBUILD_COUNT, REBUILD_COUNTRIES } from '../data/rebuildDirectoryMeta';
-import { FRAMEWORK_REFERENCE } from '../data/frameworkReference';
+import { FRAMEWORK_REFERENCE, REFERENCE_FACILITATION } from '../data/frameworkReference';
 import { processFiles, IMAGE_TYPES, PDF_TYPE, MAX_IMAGES, MAX_PDFS } from '../utils/fileProcessing';
 import Lightbox from './Lightbox';
 
@@ -401,12 +401,13 @@ export default function LandingView({ onStart, onReadingList }) {
         <div className="max-w-5xl mx-auto px-6 py-16">
           <h2 className="text-2xl font-normal text-dark mb-2">Applied across every dimension</h2>
           <p className="text-sm text-darker leading-relaxed max-w-2xl mb-8">
-            Three lenses the framework brings to all {CONCEPTS.length} dimensions — the design vocabulary it
-            argues for, how that has to land on a screen, and where European law already requires it.
+            Four lenses the framework brings to all {CONCEPTS.length} dimensions — the design vocabulary it
+            argues for, how that has to land on a screen, where European law already requires it, and the
+            commitments Rebuild asks platforms to make.
           </p>
 
           <div className="border-t-2 border-dark">
-            {FRAMEWORK_REFERENCE.map(({ id, title, lede, items }) => {
+            {FRAMEWORK_REFERENCE.map(({ id, title, lede, items, source }) => {
               const open = openReference === id;
               return (
                 <div key={id} className="border-b-2 border-dark">
@@ -423,7 +424,13 @@ export default function LandingView({ onStart, onReadingList }) {
 
                   {open && (
                     <div className="px-1 pb-6 -mt-1">
-                      <p className="text-xs text-darker leading-relaxed max-w-3xl mb-5">{lede}</p>
+                      <p className={`text-xs text-darker leading-relaxed max-w-3xl ${source ? 'mb-2' : 'mb-5'}`}>{lede}</p>
+                      {source && (
+                        <a href={source.url} target="_blank" rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-darker underline underline-offset-4 hover:text-dark mb-5">
+                          Source: {source.label} <ExternalLink size={11} />
+                        </a>
+                      )}
                       <dl className="space-y-3 max-w-3xl">
                         {items.map(({ name, desc }) => (
                           <div key={name} className="sm:flex sm:gap-4">
@@ -433,7 +440,7 @@ export default function LandingView({ onStart, onReadingList }) {
                         ))}
                       </dl>
 
-                      {hostedProvider && (
+                      {hostedProvider && REFERENCE_FACILITATION[id]?.wrapUp && (
                         <button
                           type="button"
                           onClick={() => startGuidedSession(null, id)}

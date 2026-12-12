@@ -87,6 +87,19 @@ The design reading. Art. 17's "interruption moments that enable deliberation" is
       { name: 'EDPB Guidelines 03/2022 — deceptive design', desc: 'Six categories used as a cross-cutting lens: Overloading, Skipping, Stirring, Obstructing, Fickle, and Left in the Dark. Reviews name the category when one applies.', promptContext: 'Six categories as a cross-cutting lens: Overloading, Skipping, Stirring, Obstructing, Fickle, Left in the Dark. Naming the category makes a finding actionable.', keyQuestion: 'Which of the six categories would an auditor most plausibly find on your platform?' },
     ],
   },
+  {
+    id: 'covenants',
+    title: 'Design covenants',
+    lede: 'Five commitments drafted in the Rebuild sessions for social platforms in which people and AI agents meet. "Covenant" because they are meant to be committed to and measured, not only agreed with — and because the words a platform uses for itself decide what it measures, and what it measures decides how it behaves. Still a draft: reviews ask them as questions, they do not score against them.',
+    source: { label: 'Terms of engagement — Rebuild.net', url: 'https://www.rebuild.net/insights/terms-of-engagement/' },
+    items: [
+      { name: 'Transparency of allegiance', desc: 'The service, and any agent acting in it, says plainly whose interests it serves, what it is for and how it pursues that — in the product, not only in a mission statement.', promptContext: 'Transparency of allegiance: the platform and any agent in it declare whose interests they serve, what their purpose is and how they are built to achieve it. Meant in substance rather than as PR: the declaration sits where people make decisions (an assistant that says who deployed it and what it is optimised for; a feed that says what it is ranked for), and it is honest about the business model behind it.', keyQuestion: 'Where in your product does a person learn whose interests it, and any agent in it, actually serves?' },
+      { name: 'Intentional human agency', desc: 'A person chooses, questions and decides, and is asked before anything acts on their behalf. Automation that skips the human loses something that matters.', promptContext: 'Intentional human agency: the person stays the one who chooses, questions and decides. Nothing — an agent, an automation, a default — acts on their behalf without asking first, and they can see, question and undo what was done in their name. Watch for agents that post, reply, follow or spend for someone without a consent step, and for consent asked once and then stretched to cover everything after.', keyQuestion: 'What can act on a person’s behalf in your product, and where exactly are they asked first?' },
+      { name: 'Richness over reach', desc: 'People meet views, voices and communities they would not have found alone, and depth counts as success rather than scale. Personalisation is not richness: a perfect filter bubble is personal too.', promptContext: 'Richness over reach: the design widens what people encounter — other perspectives, voices and communities — and treats depth of engagement, not audience size or time spent, as the measure of success. Personalisation is not richness; tailoring everything to existing taste can build a filter bubble. Look at what the recommender and the metrics reward: reach and virality, or depth and range.', keyQuestion: 'What would someone meet on your platform that they would never have found by themselves?' },
+      { name: 'Structural kindness', desc: 'Kindness is built into the mechanics, not left to tone and moderation: the system states how benefits are weighed and whose interests come first.', promptContext: 'Structural kindness: kindness is a property of the system’s structure — its incentives, defaults and rules — rather than something hoped for from users or patched by moderation. The system declares how benefits are weighed and whose interests take priority when they conflict (the person’s, the community’s, the platform’s, an advertiser’s), and that weighting is visible in the mechanics.', keyQuestion: 'When the person’s interest and the platform’s pull apart, which one does your design favour, and where is that written down?' },
+      { name: 'Sovereignty of human context', desc: 'Memory, preferences and refusals belong to the person — they can see them, take them with them, delete them, and expect them to be honoured.', promptContext: 'Sovereignty of human context: a person’s context — what the system remembers about them, their preferences, the things they have refused — belongs to them. They can see it, correct it, take it elsewhere and delete it, and a refusal stays a refusal rather than being asked again until it gives way. Particularly sharp for AI features that build memory or profiles across sessions.', keyQuestion: 'What does your product remember about a person, and can they see, move and erase all of it?' },
+    ],
+  },
 ];
 
 /**
@@ -117,6 +130,10 @@ export const FINITUDE_PRINCIPLES = FRAMEWORK_REFERENCE
  * framework.js, so adding a group means editing one file.
  */
 export const REFERENCE_FACILITATION = {
+  // A unit for listings only. With no framing or wrap-up there is no guided
+  // session for this group yet, and the landing page offers none.
+  covenants: { label: 'Design covenants', unit: 'covenant' },
+
   finitude: {
     label: 'Finitude principles',
     unit: 'principle',

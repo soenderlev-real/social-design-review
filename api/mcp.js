@@ -86,9 +86,9 @@ const handler = createMcpHandler(
       {
         title: 'List a reference group',
         description:
-          `The framework's three cross-cutting lenses: "finitude" (${GROUP_SIZE.finitude} principles for designing things that end), "ui-patterns" (${GROUP_SIZE['ui-patterns']} interface patterns), "regulatory" (${GROUP_SIZE.regulatory} EU instruments — DSA, GDPR, AI Act, the proposed Digital Fairness Act and others, read as design constraints). Omit the group to list all three.`,
+          `The framework's four cross-cutting lenses: "finitude" (${GROUP_SIZE.finitude} principles for designing things that end), "ui-patterns" (${GROUP_SIZE['ui-patterns']} interface patterns), "regulatory" (${GROUP_SIZE.regulatory} EU instruments — DSA, GDPR, AI Act, the proposed Digital Fairness Act and others, read as design constraints), "covenants" (${GROUP_SIZE.covenants} draft design covenants for pro-social tech from the Rebuild sessions). Omit the group to list all four.`,
         inputSchema: z.object({
-          group: z.enum(GROUP_IDS).optional().describe('Omit to list all three groups'),
+          group: z.enum(GROUP_IDS).optional().describe('Omit to list all groups'),
         }),
       },
       async ({ group }) => {
@@ -111,7 +111,7 @@ const handler = createMcpHandler(
       {
         title: 'Get one principle, pattern or instrument in full',
         description:
-          'The full context for a single item from one of the three reference groups, plus the question it typically raises about a platform.',
+          'The full context for a single item from one of the reference groups, plus the question it typically raises about a platform.',
         inputSchema: z.object({
           group: z.enum(GROUP_IDS),
           id: z.string().describe('An item id from list_principles, e.g. "regulatory:dsa-art-25-dark-patterns"'),
@@ -137,6 +137,8 @@ const handler = createMcpHandler(
         // The regulatory group carries a standing caveat in the app's own
         // interface. An agent reading this should pass it on too.
         if (track.notice) out.notice = track.notice;
+        const source = FRAMEWORK_REFERENCE.find(g => g.id === group)?.source;
+        if (source) out.source = source;
         return json(out);
       },
     );
