@@ -21,7 +21,7 @@ const MANUAL = {
   title: "The Builder's Manual",
   desc: 'The whole framework in one document, written with the builders at the Rebuild gatherings in Copenhagen, Helsinki and Paris: why rebuild, the dimensions and the research behind them, Enable, Sustain and Protect, the directory categories, finitude and social UX patterns, and how to run a review in 60 minutes.',
   href: '/social-design-framework-builders-manual.pdf',
-  meta: 'PDF · 35 pages · A4 landscape · 21 MB',
+  meta: 'PDF · 35 pages · 21 MB',
   cover: '/builders-manual-cover.webp',
   coverAlt: "Cover of the Builder's Manual: The Social Design Framework, with the framework wheel — the Social Object at the centre, nine dimensions around it, and Enable, Sustain and Protect on the outer ring.",
 };
