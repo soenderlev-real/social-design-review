@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy, ScrollText, FileJson, ShieldCheck, BookMarked } from 'lucide-react';
+import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy, ScrollText, FileJson, ShieldCheck } from 'lucide-react';
 import { PROVIDERS } from '../providers';
 import * as Icons from 'lucide-react';
 import { BetaTag } from './CovenantWriter';
@@ -22,6 +22,8 @@ const MANUAL = {
   desc: 'The whole framework in one document, written with the builders at the Rebuild gatherings in Copenhagen, Helsinki and Paris: why rebuild, the dimensions and the research behind them, Enable, Sustain and Protect, the directory categories, finitude and social UX patterns, and how to run a review in 60 minutes.',
   href: '/social-design-framework-builders-manual.pdf',
   meta: 'PDF · 35 pages · A4 landscape · 21 MB',
+  cover: '/builders-manual-cover.webp',
+  coverAlt: "Cover of the Builder's Manual: The Social Design Framework, with the framework wheel — the Social Object at the centre, nine dimensions around it, and Enable, Sustain and Protect on the outer ring.",
 };
 
 const RESOURCES = [
@@ -1014,13 +1016,22 @@ export default function LandingView({ onStart, onReadingList }) {
             href={MANUAL.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="group block p-6 sm:p-8 border-2 border-dark bg-white hover:bg-lighter transition-colors"
+            className="group grid grid-cols-1 lg:grid-cols-2 border-2 border-dark bg-white hover:bg-lighter transition-colors"
           >
-            <div className="flex flex-col sm:flex-row sm:items-start gap-5 sm:gap-8">
-              <div className="w-12 h-12 bg-dark text-light flex items-center justify-center flex-shrink-0">
-                <BookMarked size={22} />
-              </div>
-              <div className="flex-1 min-w-0">
+            {/* The cover's navy is the site's dark, so any height the text
+                adds beside it reads as part of the cover */}
+            <div className="bg-dark flex items-center border-b-2 lg:border-b-0 lg:border-r-2 border-dark">
+              <img
+                src={MANUAL.cover}
+                alt={MANUAL.coverAlt}
+                width={2000}
+                height={1214}
+                loading="lazy"
+                className="w-full h-auto block"
+              />
+            </div>
+            <div className="p-6 sm:p-8 flex flex-col justify-center min-w-0">
+              <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-muted mb-1">Start here</p>
                 <div className="font-bold text-lg text-dark mb-2 group-hover:underline underline-offset-4">{MANUAL.title}</div>
                 <p className="text-sm text-darker leading-relaxed max-w-3xl">{MANUAL.desc}</p>
