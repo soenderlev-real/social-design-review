@@ -235,7 +235,9 @@ function FormStep({ id, n, first = false, open, onToggle, title, subtitle, summa
 export default function LandingView({ onStart, onReadingList }) {
   const [mode, setMode] = useState('review'); // 'review' | 'design' | 'guide' | 'covenant'
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [provider, setProvider] = useState('anthropic');
+  // The free hosted Mistral by default, so a first visit can start without a
+  // key; a deployment without a hosted key falls back to Anthropic as before.
+  const [provider, setProvider] = useState(() => PROVIDERS.find(p => p.hostedKey)?.id ?? 'anthropic');
   const [url, setUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [description, setDescription] = useState('');
