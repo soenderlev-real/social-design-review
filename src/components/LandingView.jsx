@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy, ScrollText, FileJson, ShieldCheck } from 'lucide-react';
+import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy, ScrollText, FileJson, ShieldCheck, ChevronDown } from 'lucide-react';
 import { PROVIDERS } from '../providers';
 import * as Icons from 'lucide-react';
 import { BetaTag } from './CovenantWriter';
@@ -178,6 +178,60 @@ const MODE_FEATURES = {
   ],
 };
 
+const MODE_LABELS = {
+  review: 'Review a platform',
+  design: 'Design a new platform',
+  guide: 'Learn the framework',
+  covenant: 'Write a covenant (beta)',
+};
+
+/**
+ * One step of the form as an accordion section. The header is a button inside
+ * the heading (the usual accessible pattern); closed, it shows what was chosen
+ * instead of the instructions, so the form reads as a summary. The panel is
+ * hidden rather than unmounted, so inputs, refs and the file picker survive.
+ */
+function FormStep({ id, n, first = false, open, onToggle, title, subtitle, summary, onContinue, continueLabel = 'Continue', continueDisabled = false, children }) {
+  const panelId = `form-step-${id}`;
+  return (
+    <div id={`form-step-wrap-${id}`} className={`border-2 ${first ? '' : 'border-t-0 '}border-dark bg-white scroll-mt-20`}>
+      <h2 className="m-0">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-controls={panelId}
+          className="w-full px-6 pt-5 pb-4 flex items-center gap-3 text-left hover:bg-light transition-colors"
+        >
+          <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">{n}</span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-base font-bold text-dark">{title}</span>
+            {open
+              ? <span className="block text-xs text-muted font-normal">{subtitle}</span>
+              : <span className="block text-xs text-darker font-normal truncate">{summary}</span>}
+          </span>
+          <ChevronDown size={18} className={`text-dark flex-shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </h2>
+      <div id={panelId} hidden={!open}>
+        {children}
+        {onContinue && (
+          <div className="px-6 pb-6">
+            <button
+              type="button"
+              onClick={onContinue}
+              disabled={continueDisabled}
+              className="inline-flex items-center gap-2 px-4 py-2 border-2 border-dark text-dark hover:bg-dark hover:text-light disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-dark disabled:cursor-not-allowed transition-colors text-xs font-bold"
+            >
+              {continueLabel} <ArrowRight size={13} />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function LandingView({ onStart, onReadingList }) {
   const [mode, setMode] = useState('review'); // 'review' | 'design' | 'guide' | 'covenant'
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -239,6 +293,51 @@ export default function LandingView({ onStart, onReadingList }) {
   const isHostedKey = !!selectedProvider?.hostedKey;
   const hostedProvider = PROVIDERS.find(p => p.hostedKey);
 
+  // The form as accordion steps: the first is open, Continue moves on, and a
+  // failed submit opens the step that needs attention.
+  const stepOrder = mode === 'covenant' ? ['mode', 'input', 'llm'] : ['mode', 'input', 'files', 'llm'];
+  const stepNumber = (id) => stepOrder.indexOf(id) + 1;
+  const [openSteps, setOpenSteps] = useState(() => new Set(['mode']));
+  const isOpen = (id) => openSteps.has(id);
+
+  function scrollToStep(id) {
+    setTimeout(() => document.getElementById(`form-step-wrap-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+  }
+  function toggleStep(id) {
+    setOpenSteps(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+  function openStep(id) {
+    setOpenSteps(prev => new Set(prev).add(id));
+    scrollToStep(id);
+  }
+  function advance(id) {
+    const nextId = stepOrder[stepOrder.indexOf(id) + 1];
+    setOpenSteps(prev => {
+      const next = new Set(prev);
+      next.delete(id);
+      if (nextId) next.add(nextId);
+      return next;
+    });
+    if (nextId) scrollToStep(nextId);
+  }
+
+  const clip = (t, n = 70) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
+  const inputSummary = mode === 'review'
+    ? (url.trim() || 'No platform URL yet')
+    : description.trim()
+      ? clip(description.trim())
+      : mode === 'design' ? 'No idea described yet' : 'Nothing added — optional';
+  const filesSummary = processedFiles.length
+    ? [imageCount && `${imageCount} image${imageCount === 1 ? '' : 's'}`, pdfCount && `${pdfCount} PDF${pdfCount === 1 ? '' : 's'}`].filter(Boolean).join(' and ') + ' added'
+    : 'Nothing added — optional';
+  const llmSummary = `${selectedProvider?.name || 'No model chosen'}${
+    isOllama ? ` · ${selectedModel}` : isHostedKey ? ' · no key needed' : apiKey.trim() ? ' · key entered' : ' · needs your API key'}`;
+  const inputMissing = (mode === 'review' && !url.trim()) || (mode === 'design' && !description.trim());
+
   /**
    * Straight into a guided session from the framework introduction — no form,
    * no key. Only offered when a hosted provider exists, so a deployment
@@ -298,15 +397,15 @@ export default function LandingView({ onStart, onReadingList }) {
   function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    if (mode === 'review' && !url.trim()) { setError('Please enter a platform URL'); return; }
-    if (mode === 'design' && !description.trim()) { setError('Please describe your platform idea'); return; }
+    if (mode === 'review' && !url.trim()) { setError('Please enter a platform URL'); openStep('input'); return; }
+    if (mode === 'design' && !description.trim()) { setError('Please describe your platform idea'); openStep('input'); return; }
     // guide and covenant need nothing — both work with or without a description
     if (isOllama) {
-      if (!apiKey.trim()) { setError('Please enter the Ollama endpoint URL'); return; }
-      if (ollamaStatus !== 'connected') { setError('Cannot connect to Ollama. Check the endpoint URL and that Ollama is running.'); return; }
-      if (!selectedModel) { setError('Please select a model'); return; }
+      if (!apiKey.trim()) { setError('Please enter the Ollama endpoint URL'); openStep('llm'); return; }
+      if (ollamaStatus !== 'connected') { setError('Cannot connect to Ollama. Check the endpoint URL and that Ollama is running.'); openStep('llm'); return; }
+      if (!selectedModel) { setError('Please select a model'); openStep('llm'); return; }
     } else if (!isHostedKey) {
-      if (!apiKey.trim()) { setError(`An API key is required for ${selectedProvider.name}`); return; }
+      if (!apiKey.trim()) { setError(`An API key is required for ${selectedProvider.name}`); openStep('llm'); return; }
     }
     onStart({
       mode,
@@ -531,14 +630,15 @@ export default function LandingView({ onStart, onReadingList }) {
         <form onSubmit={handleSubmit} className="space-y-0">
 
           {/* Step 1 — Mode selector */}
-          <div className="border-2 border-dark bg-white mb-0">
-            <div className="px-6 pt-5 pb-4 flex items-center gap-3">
-              <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">1</span>
-              <div>
-                <h2 className="text-base font-bold text-dark">Choose what you want to do</h2>
-                <p className="text-xs text-muted">Review an existing platform, design a new one, learn the framework, or write your platform's covenant</p>
-              </div>
-            </div>
+          <FormStep
+            id="mode" n={stepNumber('mode')} first
+            open={isOpen('mode')} onToggle={() => toggleStep('mode')}
+            title="Choose what you want to do"
+            subtitle="Review an existing platform, design a new one, learn the framework, or write your platform's covenant"
+            summary={MODE_LABELS[mode]}
+            onContinue={() => advance('mode')}
+            continueLabel={`Continue with ${MODE_LABELS[mode]}`}
+          >
             <div className="px-6 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <button
                 type="button"
@@ -593,28 +693,29 @@ export default function LandingView({ onStart, onReadingList }) {
                 {(MODE_FEATURES[mode] || []).map(f => <Feature key={f.title} {...f} />)}
               </div>
             </div>
-          </div>
+          </FormStep>
 
           {/* Step 2 — Platform input */}
-          <div className="border-2 border-t-0 border-dark bg-white mb-0">
-            <div className="px-6 pt-5 pb-4 flex items-center gap-3">
-              <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">2</span>
-              <div>
-                {mode === 'covenant' ? (
-                  <><h2 className="text-base font-bold text-dark">Which platform is the covenant for?</h2>
-                  <p className="text-xs text-muted">Optional — the session asks who you serve first, so you can also leave this blank</p></>
-                ) : mode === 'guide' ? (
-                  <><h2 className="text-base font-bold text-dark">What are you working on?</h2>
-                  <p className="text-xs text-muted">Optional — the walkthrough adapts to your idea, but works without one</p></>
-                ) : mode === 'review' ? (
-                  <><h2 className="text-base font-bold text-dark">Review a social platform</h2>
-                  <p className="text-xs text-muted">Enter the platform you want to analyse</p></>
-                ) : (
-                  <><h2 className="text-base font-bold text-dark">Describe your platform idea</h2>
-                  <p className="text-xs text-muted">The more detail you provide, the more tailored the guidance</p></>
-                )}
-              </div>
-            </div>
+          <FormStep
+            id="input" n={stepNumber('input')}
+            open={isOpen('input')} onToggle={() => toggleStep('input')}
+            title={{
+              covenant: 'Which platform is the covenant for?',
+              guide: 'What are you working on?',
+              review: 'Review a social platform',
+              design: 'Describe your platform idea',
+            }[mode]}
+            subtitle={{
+              covenant: 'Optional — the session asks who you serve first, so you can also leave this blank',
+              guide: 'Optional — the walkthrough adapts to your idea, but works without one',
+              review: 'Enter the platform you want to analyse',
+              design: 'The more detail you provide, the more tailored the guidance',
+            }[mode]}
+            summary={inputSummary}
+            onContinue={() => advance('input')}
+            continueDisabled={inputMissing}
+            continueLabel={inputMissing ? (mode === 'review' ? "Enter the platform's URL to continue" : 'Describe your idea to continue') : 'Continue'}
+          >
             <div className="px-6 py-6 space-y-5">
               {mode === 'review' && (
                 <div>
@@ -652,25 +753,22 @@ export default function LandingView({ onStart, onReadingList }) {
                 )}
               </div>
             </div>
-          </div>
+          </FormStep>
 
           {/* Step 3 — File upload. Not offered for a covenant: the session
               works from what the team says, so files would go unread. */}
           {mode !== 'covenant' && (
-          <div className="border-2 border-t-0 border-dark bg-white mb-0">
-            <div className="px-6 pt-5 pb-4 flex items-center gap-3">
-              <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">3</span>
-              <div>
-                <h2 className="text-base font-bold text-dark">
-                  Upload supporting materials <span className="text-muted font-normal normal-case tracking-normal text-xs">(optional)</span>
-                </h2>
-                <p className="text-xs text-muted">
-                  {mode === 'review'
-                    ? 'Screenshots, pitch decks, research docs — helps the AI see beyond the public homepage. PDFs are parsed in your browser and never sent to a server.'
-                    : 'Concept docs, pitch decks, wireframes, mood boards — used to tailor the guidance. PDFs are parsed in your browser and never sent to a server.'}
-                </p>
-              </div>
-            </div>
+          <FormStep
+            id="files" n={stepNumber('files')}
+            open={isOpen('files')} onToggle={() => toggleStep('files')}
+            title={<>Upload supporting materials <span className="text-muted font-normal normal-case tracking-normal text-xs">(optional)</span></>}
+            subtitle={mode === 'review'
+              ? 'Screenshots, pitch decks, research docs — helps the AI see beyond the public homepage. PDFs are parsed in your browser and never sent to a server.'
+              : 'Concept docs, pitch decks, wireframes, mood boards — used to tailor the guidance. PDFs are parsed in your browser and never sent to a server.'}
+            summary={filesSummary}
+            onContinue={() => advance('files')}
+            continueLabel={processedFiles.length ? 'Continue' : 'Skip — continue without files'}
+          >
             <div className="px-6 py-6 space-y-4">
 
               {/* Drop zone */}
@@ -744,18 +842,17 @@ export default function LandingView({ onStart, onReadingList }) {
                 <div key={i} className="text-xs text-rb-red border-2 border-rb-red bg-rb-red-tint px-3 py-2">{e}</div>
               ))}
             </div>
-          </div>
+          </FormStep>
           )}
 
-          {/* Step 4 — LLM chooser */}
-          <div className="border-2 border-t-0 border-dark bg-white mb-0">
-            <div className="px-6 pt-5 pb-4 flex items-center gap-3">
-              <span className="w-7 h-7 bg-dark text-light flex items-center justify-center text-sm font-bold flex-shrink-0">{mode === 'covenant' ? 3 : 4}</span>
-              <div>
-                <h2 className="text-base font-bold text-dark">Choose your LLM</h2>
-                <p className="text-xs text-muted">Start free on a shared EU-hosted key, or bring your own — Anthropic, OpenAI, Mistral, Gemini, Groq, Together.ai or LLMBase. Your key stays in your browser; Ollama runs fully offline.</p>
-              </div>
-            </div>
+          {/* Step 4 — LLM chooser. Last: no Continue, the Start button follows. */}
+          <FormStep
+            id="llm" n={stepNumber('llm')}
+            open={isOpen('llm')} onToggle={() => toggleStep('llm')}
+            title="Choose your LLM"
+            subtitle="Start free on a shared EU-hosted key, or bring your own — Anthropic, OpenAI, Mistral, Gemini, Groq, Together.ai or LLMBase. Your key stays in your browser; Ollama runs fully offline."
+            summary={llmSummary}
+          >
             <div className="px-6 py-6 space-y-6">
 
               {/* Hosted — no key required. Button and its explanation are wrapped
@@ -946,7 +1043,7 @@ export default function LandingView({ onStart, onReadingList }) {
                 </div>
               )}
             </div>
-          </div>
+          </FormStep>
 
           {/* Error */}
           {error && (
