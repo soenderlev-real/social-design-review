@@ -792,6 +792,81 @@ export function platformsForConcept(conceptId, limit = 6) {
   return picked;
 }
 
+/**
+ * Words in a directory description that show a platform speaks to the
+ * dimension. Only used to order platforms within a category for the landing
+ * list; a platform without them can still appear, just later.
+ */
+const DIMENSION_KEYWORDS = {
+  'social-object':     /\b(share[sd]?|sharing|together|swap|exchange|lend|borrow|repair|collect\w*|passion\w*|hobb(y|ies)|around (a|the|your)|interests?)\b/gi,
+  'identity':          /\b(profiles?|yourself|authentic\w*|anonym\w*|pseudonym\w*|verified|identity|who you are|real people|in control)\b/gi,
+  'conversations':     /\b(conversations?|discussions?|debates?|dialogue|talk|threads?|questions?|answers?|consensus|meaningful)\b/gi,
+  'sharing':           /\b(share[sd]?|sharing|publish\w*|open[- ]source|self-host\w*|fediverse|decentrali[sz]ed|creators?|your own)\b/gi,
+  'presence':          /\b(nearby|face[- ]to[- ]face|offline|in person|real life|irl|meet(ing)? up|local|around you|third space)\b/gi,
+  'relationships':     /\b(friend\w*|relationships?|close|trusted|meaningful|real connections?|reconnect|nurture)\b/gi,
+  'reputation':        /\b(trust\w*|verified|reviews?|ratings?|recommend\w*|reputation|reliable|qualified|quality)\b/gi,
+  'groups':            /\b(groups?|clubs?|neighbo\w*|associations?|members|schools?|organi[sz]\w*|collective\w*|communit(y|ies))\b/gi,
+  'agency':            /\b(control|privacy|no algorithms?|chronolog\w*|open[- ]source|self-host\w*|decentrali[sz]ed|your data|ad-free|no ads|built by you|you decide)\b/gi,
+  'enable-dimension':  /\b(democra\w*|non-?profit|cooperative|commons|civic|citizens?|governance|open[- ]source|neighbo\w*|inclusive)\b/gi,
+  'grow-dimension':    /\b(local|sustainab\w*|fair\w*|independent|cooperative|circular|second-hand|non-?profit|ad-free|data-mining)\b/gi,
+  'protect-dimension': /\b(safe\w*|moderat\w*|harass\w*|trust\w*|verified|privacy|protect\w*|respect\w*|wellbeing|healthy|secure)\b/gi,
+};
+
+/** How many different dimension words a platform's description uses. */
+function keywordHits(conceptId, p) {
+  const re = DIMENSION_KEYWORDS[conceptId];
+  if (!re) return 0;
+  const found = new Set((`${p.name} ${p.description}`.match(re) || []).map(w => w.toLowerCase()));
+  return found.size;
+}
+
+/**
+ * A wider list for people browsing a dimension: taken in turn from each of the
+ * dimension's categories, so Social Object shows marketplaces, creator
+ * platforms, events and location apps rather than eight marketplaces. Within a
+ * category, platforms whose description speaks to the dimension come first,
+ * then ones that list the category first; a country already shown waits until
+ * the others have had a turn. The order is stable per dimension, like
+ * platformsForConcept.
+ */
+export function platformsAcrossCategories(conceptId, limit = 8) {
+  const wanted = DIMENSION_CATEGORIES[conceptId] || [];
+  if (!wanted.length) return platformsForConcept(conceptId, limit);
+
+  const salt = (name) => {
+    let h = 0;
+    const key = conceptId + '|' + name;
+    for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+    return h;
+  };
+  const pools = wanted.map(cat => REBUILD_DIRECTORY
+    .filter(p => p.categories.includes(cat))
+    .map(p => ({ p, hits: keywordHits(conceptId, p) }))
+    .sort((a, b) => (b.hits - a.hits) || ((b.p.categories[0] === cat) - (a.p.categories[0] === cat)) || (salt(a.p.name) - salt(b.p.name)))
+    .map(x => x.p));
+
+  const picked = [];
+  const used = new Set();
+  const countries = new Set();
+  const take = (pool, spread) => {
+    const p = pool.find(x => !used.has(x) && (!spread || !x.country || !countries.has(x.country)));
+    if (!p) return false;
+    used.add(p);
+    if (p.country) countries.add(p.country);
+    picked.push(p);
+    return true;
+  };
+  while (picked.length < limit) {
+    let added = false;
+    for (const pool of pools) {
+      if (picked.length >= limit) break;
+      if (take(pool, true) || take(pool, false)) added = true;
+    }
+    if (!added) break;
+  }
+  return picked;
+}
+
 /** Compact lines for a prompt — name, country, what it is. */
 export function directoryLines(conceptId, limit = 6) {
   return platformsForConcept(conceptId, limit)

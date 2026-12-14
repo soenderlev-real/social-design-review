@@ -91,6 +91,14 @@ function McpEndpoint() {
  * from CONCEPTS — the same field the diagram and review cards use, rather than
  * a second list that could drift from it.
  */
+const clipText = (s, n) => {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
+};
+
+/** How many directory platforms a dimension shows on the landing page. */
+const PLATFORMS_SHOWN = 8;
+
 const DIMENSION_NOTES = [
   { id: 'social-object', name: 'Social Object', desc: 'The shared thing that gives people a reason to interact — a photo, a repair, a neighbourhood issue. Whether it is rich enough to sustain real sociality, who controls it, and whether it has value outside the platform.' },
   { id: 'identity', name: 'Identity', desc: 'How the platform lets people present themselves — authentically, selectively, or anonymously — and who controls that representation.' },
@@ -247,6 +255,19 @@ export default function LandingView({ onStart, onReadingList }) {
   const [description, setDescription] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
   const [openDimension, setOpenDimension] = useState(null);
+  // European platforms per dimension, from the Rebuild directory. The
+  // directory is ~190 kB, so it loads only when someone asks for a list.
+  const [platformsOpen, setPlatformsOpen] = useState(null);   // dimension id
+  const [platformLists, setPlatformLists] = useState({});     // id -> platforms | 'error'
+
+  function togglePlatforms(id) {
+    if (platformsOpen === id) { setPlatformsOpen(null); return; }
+    setPlatformsOpen(id);
+    if (Array.isArray(platformLists[id])) return;
+    import('../data/rebuildDirectory')
+      .then(m => setPlatformLists(prev => ({ ...prev, [id]: m.platformsAcrossCategories(id, PLATFORMS_SHOWN) })))
+      .catch(() => setPlatformLists(prev => ({ ...prev, [id]: 'error' })));
+  }
   const [openReference, setOpenReference] = useState(null);
   const [error, setError] = useState('');
   const [ollamaStatus, setOllamaStatus] = useState(null);
@@ -516,16 +537,66 @@ export default function LandingView({ onStart, onReadingList }) {
                   {open && (
                     <div className="px-1 pb-5 -mt-1">
                       <p className="text-xs text-muted leading-relaxed max-w-3xl mb-4">{desc}</p>
-                      {hostedProvider && concept && (
+                      <div className="flex flex-col items-start gap-3">
+                        {hostedProvider && concept && (
+                          <button
+                            type="button"
+                            onClick={() => startGuidedSession(id)}
+                            className="inline-flex items-center gap-2 text-xs font-bold text-dark underline underline-offset-4 decoration-2 hover:text-rb-blue-shade transition-colors"
+                          >
+                            <GraduationCap size={14} className="flex-shrink-0" />
+                            Explore {name} in a guided session
+                            <ArrowRight size={13} className="flex-shrink-0" />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => startGuidedSession(id)}
-                          className="inline-flex items-center gap-2 text-xs font-bold text-dark underline underline-offset-4 decoration-2 hover:text-rb-blue-shade transition-colors"
+                          onClick={() => togglePlatforms(id)}
+                          aria-expanded={platformsOpen === id}
+                          aria-controls={`platforms-${id}`}
+                          className="inline-flex items-center gap-2 text-xs font-bold text-dark underline underline-offset-4 decoration-2 hover:text-rb-blue-shade transition-colors text-left"
                         >
-                          <GraduationCap size={14} className="flex-shrink-0" />
-                          Explore {name} in a guided session
-                          <ArrowRight size={13} className="flex-shrink-0" />
+                          <MapPin size={14} className="flex-shrink-0" />
+                          {platformsOpen === id ? 'Hide' : 'See'} {PLATFORMS_SHOWN} European platforms for {name} from the Rebuild directory
+                          <ChevronDown size={13} className={`flex-shrink-0 transition-transform ${platformsOpen === id ? 'rotate-180' : ''}`} />
                         </button>
+                      </div>
+
+                      {platformsOpen === id && (
+                        <div id={`platforms-${id}`} className="mt-4 max-w-3xl">
+                          {platformLists[id] === 'error' ? (
+                            <p className="text-xs text-darker">The directory could not be loaded. Close this and try again.</p>
+                          ) : !platformLists[id] ? (
+                            <p className="text-xs text-muted inline-flex items-center gap-2"><Loader2 size={12} className="animate-spin" /> Loading the directory…</p>
+                          ) : (
+                            <>
+                              <ul className="border-t border-lighter">
+                                {platformLists[id].map(p => (
+                                  <li key={p.name + p.url} className="border-b border-lighter py-2.5 sm:flex sm:gap-4">
+                                    <div className="sm:w-56 sm:flex-shrink-0 mb-0.5 sm:mb-0">
+                                      <a href={p.url} target="_blank" rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 font-bold text-xs text-dark underline underline-offset-2 hover:text-rb-blue-shade">
+                                        {p.name} <ExternalLink size={10} className="flex-shrink-0" />
+                                      </a>
+                                      <div className="text-[11px] text-muted">
+                                        {[p.country, p.categories.join(', ')].filter(Boolean).join(' · ')}
+                                      </div>
+                                    </div>
+                                    <p className="text-xs text-muted leading-relaxed">{clipText(p.description, 180)}</p>
+                                  </li>
+                                ))}
+                              </ul>
+                              <p className="text-[11px] text-muted mt-2">
+                                Picked by platform type and by what each one's own directory description says, spread across
+                                countries: examples to look at, not endorsements.{' '}
+                                <a href="https://www.rebuild.net/directory/" target="_blank" rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-dark">
+                                  Browse all {REBUILD_COUNT} in the Rebuild directory <ExternalLink size={10} />
+                                </a>
+                              </p>
+                            </>
+                          )}
+                        </div>
                       )}
                     </div>
                   )}
