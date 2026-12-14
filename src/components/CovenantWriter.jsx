@@ -7,6 +7,7 @@ import { createPacer } from '../utils/streamPacer';
 import {
   COVENANT_STEPS, COVENANT_SYSTEM_PROMPT, COVENANT_SOURCE, NOT_CERTIFIED,
   buildCovenantAskPrompt, buildCovenantDraftPrompt, buildCovenantLetterPrompt,
+  buildCovenantPrefillPrompt, parsePrefill,
   parseCovenant, covenantToMarkdown, covenantToJson, statusLabel, seedIdea,
 } from '../data/covenantLetter';
 
@@ -78,8 +79,10 @@ function LetterCard({ covenant }) {
 
 /**
  * seed (beta): what a review or design workshop found, from buildCovenantSeed.
- * With one, each step points to the findings that bear on it and each draft is
- * checked against them, and onBack returns to that review instead of the start.
+ * With one, every step arrives already drafted from the findings — all six
+ * are drafted at once in the background, so each is ready by the time they
+ * reach it — and they keep, change or skip it. A step the findings say nothing
+ * about falls back to the question. onBack returns to that review.
  */
 export default function CovenantWriter({ providerId, apiKey, platformDescription, ollamaConfig, seed = null, onBack }) {
   const [messages, setMessages] = useState([]);
@@ -97,6 +100,7 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const startedRef = useRef(false);
+  const prefillRef = useRef({});                      // stepId -> Promise<{ draft, basis } | null>
 
   const step = COVENANT_STEPS[stepIndex];
   const finished = !!covenant;
@@ -109,10 +113,75 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    ask(0, [], { isFirst: true });
+    if (seed) {
+      startPrefill();
+      const intro = {
+        role: 'assistant',
+        content: `I've drafted your covenant from what the ${sourceLabel} found: who you serve, then the five promises, one at a time. Each draft is a suggestion — keep it, tell me what to change, or skip it. Only what you keep goes in the letter, and you can type "write the letter" whenever you like.`,
+      };
+      setMessages([intro]);
+      present(0, [intro]);
+    } else {
+      ask(0, [], { isFirst: true });
+    }
   }, []);
 
   const provider = () => createProvider(providerId, apiKey, ollamaConfig || {});
+
+  /**
+   * Draft every step from the findings, in step order, a few at a time: six on
+   * the site's own key, one on a local model, three on anyone else's key.
+   * A step that fails twice gets no draft and is asked instead.
+   */
+  function startPrefill() {
+    const limit = providerId === 'ollama' ? 1 : providerId === 'hosted-mistral' ? 6 : 3;
+    const queue = [...COVENANT_STEPS];
+    const resolvers = {};
+    for (const s of COVENANT_STEPS) {
+      prefillRef.current[s.id] = new Promise(r => { resolvers[s.id] = r; });
+    }
+    const worker = async () => {
+      while (queue.length) {
+        const s = queue.shift();
+        let result = null;
+        for (let attempt = 0; attempt < 2 && !result; attempt++) {
+          try {
+            result = parsePrefill(await provider().sendMessage(COVENANT_SYSTEM_PROMPT, buildCovenantPrefillPrompt(s, idea, seed), []));
+            if (!result) break; // NOTHING is an answer, not a failure
+          } catch { /* one retry, then ask instead */ }
+        }
+        resolvers[s.id](result);
+      }
+    };
+    for (let i = 0; i < limit; i++) worker();
+  }
+
+  /** Put a prefilled step on screen; without a draft, ask instead. */
+  async function present(index, current, previous = null) {
+    setStepIndex(index);
+    setAnswer('');
+    setDraft('');
+    const s = COVENANT_STEPS[index];
+    const pending = prefillRef.current[s.id];
+    if (!pending) return ask(index, current, { previous });
+    setIsLoading(true);
+    setError('');
+    setMessages([...current, { role: 'assistant', content: '', streaming: true, conceptId: s.id }]);
+    const result = await pending;
+    setIsLoading(false);
+    if (!result) {
+      setMessages(current);
+      return ask(index, current, { previous });
+    }
+    const basis = result.basis ? `\n\n*Drafted from the ${sourceLabel}: ${result.basis}*` : '';
+    const close = s.preamble ? `Keep it, or tell me what to fix — what the ${sourceLabel} could not see is marked "not stated".` : 'Keep it, tell me what to change, or skip it.';
+    setMessages([...current, { role: 'assistant', conceptId: s.id, content: `${result.draft}${basis}\n\n${close}` }]);
+    // A change request redrafts from this, as if it were their answer.
+    setAnswer(`Nothing yet: this draft was suggested from the ${sourceLabel}${result.basis ? ` (${result.basis})` : ''}.`);
+    setDraft(result.draft);
+    setPhase('confirm');
+    inputRef.current?.focus();
+  }
 
   /** One streamed turn. Returns the text, or null if it failed. */
   async function streamTurn(userPrompt, current, meta) {
@@ -170,6 +239,7 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
   async function advance(nextKept, nextSkipped, current, previous) {
     const next = stepIndex + 1;
     if (next >= COVENANT_STEPS.length) await writeLetter(nextKept, nextSkipped, current);
+    else if (seed) await present(next, current, previous);
     else await ask(next, current, { previous });
   }
 
@@ -240,7 +310,7 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
     }
     if (awaitingQuestion) {
       setAwaitingQuestion(false);
-      const p = `They are on "${step.title}" and asked a question before answering. Their question:\n"""\n${message}\n"""\n\nAnswer it briefly and concretely in the context of their platform, then repeat, in one sentence, the question you asked them about this step. Do not draft a commitment.`;
+      const p = `They are on "${step.title}" and asked a question before answering. Their question:\n"""\n${message}\n"""\n\nAnswer it briefly and concretely in the context of their platform, then ${phase === 'confirm' ? 'in one sentence invite them to keep the draft above, change it or skip it' : 'repeat, in one sentence, the question you asked them about this step'}. Do not draft a commitment.`;
       await streamTurn(p, current, { conceptId: step.id, isExplore: true });
       return;
     }
@@ -326,8 +396,8 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
             {seed && (
               <p className="text-xs text-darker mt-1">
                 <BetaTag />{' '}
-                Starting from your {sourceLabel}{seed.platformUrl ? ` of ${seed.platformUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : ''}: each step points to what it
-                found. The findings are a starting point; only what you say goes in the covenant.
+                Drafted from your {sourceLabel}{seed.platformUrl ? ` of ${seed.platformUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : ''}: each step
+                arrives filled in from what it found. They are suggestions; only what you keep goes in the covenant.
               </p>
             )}
           </div>

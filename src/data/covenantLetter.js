@@ -203,6 +203,58 @@ export function buildCovenantDraftPrompt(step, idea, answer, { previousDraft = n
   return p;
 }
 
+/**
+ * A step drafted straight from the review, before they have said anything
+ * (beta). It is a suggestion they keep, change or skip, so it may claim only
+ * what the findings show: "True today" needs a finding that it already holds,
+ * and no date is ever invented. Nothing bearing on the step means no draft,
+ * and the session asks instead.
+ */
+export function buildCovenantPrefillPrompt(step, idea, seed) {
+  const isDesign = seed?.from === 'design';
+  let p = ideaBlock(idea) + seedBlock(seed, step);
+  p += `## ${step.preamble ? 'Their preamble' : `Promise: ${step.title}`}\n${step.shortDesc}\n\n`;
+  if (!step.preamble) p += `Context (for you):\n${step.promptContext}\n\n`;
+  p += `They have not said anything yet. Draft this step for them from what the ${isDesign ? 'workshop' : 'review'} found above, as a suggestion they will keep, change or skip.\n\n`;
+
+  if (step.preamble) {
+    p += `Write exactly this block:\n\n**Who we are:** <name> (<web address>) is ...\n**Who owns us and pays for us:** ...\n**Whose interests come first:** ...\n\n`;
+    p += `Use only what the description and findings state outright. Where they do not say, write "not stated" rather than guess: ownership, funding and whose interests come first are usually theirs to fill in.\n`;
+    p += `After the block, one line: "Drafted from: " and, in a few words, what it rests on.`;
+    return p;
+  }
+  p += `Write exactly this block:\n\n**Commitment:** We ...\n**How to check:** ...\n**Status:** ${isDesign ? 'Not yet' : 'True today | Not yet'}\n\n`;
+  p += `Rules:\n`;
+  p += `- Rest it on one or two findings above that bear on this promise, and add nothing they do not point to: no features, systems or promises of your own.\n`;
+  p += `- Commit to the concrete thing the finding shows — a screen, a setting, a default, a rule — not to a sweeping "we never" or "we only count success when".\n`;
+  p += `- Ownership, non-profit status or the business model is context, not evidence: it never by itself shows a promise kept. A non-profit can still build hooks.\n`;
+  if (isDesign) {
+    p += `- This is a concept, not yet built: commit to what the workshop suggested for this promise. Status is always "Not yet".\n`;
+  } else {
+    p += `- If a finding shows the product already doing what this promise asks, commit to keeping exactly that: status "True today", and "How to check" names where the review saw it.\n`;
+    p += `- If a finding shows the promise broken, commit to changing that one thing: status "Not yet".\n`;
+  }
+  p += `- The finding must show what THIS promise asks (the context above), not a neighbouring promise: a finding that fits another promise better belongs there, not here.\n`;
+  p += `- Never write "Committed by": they have not given a date.\n\n`;
+  p += `After the block, one line: "Drafted from: " naming the dimension and the finding it rests on, in a few words.\n\n`;
+  p += `If nothing above shows what this promise specifically asks, reply with only the word NOTHING: the session will ask them instead, which is better than a draft that does not fit.`;
+  return p;
+}
+
+/** The block and its basis from a prefill reply, or null when there is none. */
+export function parsePrefill(text) {
+  const t = String(text || '').trim();
+  if (!t || /^NOTHING\b/i.test(t)) return null;
+  const lines = t.split('\n');
+  const block = lines.filter(l => /^\s*\*\*[^*]+:\*\*/.test(l)).map(l => l.trim()).join('\n');
+  if (!block) return null;
+  const basisLine = lines.find(l => /^\s*\**\s*drafted from\s*:?/i.test(l));
+  const basis = basisLine ? basisLine.replace(/^\s*\**\s*drafted from\s*:?\**\s*/i, '').trim() : '';
+  // A step is only drafted when it says what it commits to.
+  if (!/\*\*(Commitment|Who we are):\*\*/.test(block)) return null;
+  return { draft: block, basis };
+}
+
 /** The kept drafts turned into the covenant's content, as JSON. */
 export function buildCovenantLetterPrompt(idea, kept, skipped) {
   const preamble = kept.find(k => k.preamble);
