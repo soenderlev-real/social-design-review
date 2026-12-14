@@ -178,6 +178,10 @@ const MODE_FEATURES = {
   ],
 };
 
+/** "DifferentiatedTimeExperiences" -> "Differentiated Time Experiences", for reading.
+ *  Display only: the one-word form stays the name the prompts and ids use. */
+const spaced = (name) => name.replace(/([a-z])([A-Z])/g, '$1 $2');
+
 const MODE_LABELS = {
   review: 'Review a platform',
   design: 'Design a new platform',
@@ -582,7 +586,7 @@ export default function LandingView({ onStart, onReadingList }) {
                       <dl className="space-y-3 max-w-3xl">
                         {items.map(({ name, desc }) => (
                           <div key={name} className="sm:flex sm:gap-4">
-                            <dt className="font-bold text-xs text-dark sm:w-56 sm:flex-shrink-0 mb-1 sm:mb-0">{name}</dt>
+                            <dt className="font-bold text-xs text-dark sm:w-56 sm:flex-shrink-0 mb-1 sm:mb-0">{spaced(name)}</dt>
                             <dd className="text-xs text-muted leading-relaxed">{desc}</dd>
                           </div>
                         ))}
