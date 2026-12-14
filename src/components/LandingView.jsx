@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy, ScrollText, FileJson, ShieldCheck } from 'lucide-react';
+import { Globe, Key, FileText, ArrowRight, ExternalLink, AlertCircle, Check, Upload, X, ImageIcon, FileText as FileTextIcon, Loader2, Search, Lightbulb, Bot, Download, MessageSquare, BarChart3, GitFork, Maximize2, Presentation, Users, Smile, BookOpen, ArrowUpRight, GraduationCap, MapPin, Rocket, Terminal, Copy, ScrollText, FileJson, ShieldCheck, BookMarked } from 'lucide-react';
 import { PROVIDERS } from '../providers';
 import * as Icons from 'lucide-react';
 import { BetaTag } from './CovenantWriter';
@@ -11,6 +11,18 @@ import Lightbox from './Lightbox';
 
 const FRAMEWORK_ALT =
   'Social Design Framework diagram — Social Object at the centre, surrounded by Platform Intent and Experience Intent, the eight core dimensions (Conversations, Agency, Reputation, Presence, Relationships, Sharing, Identity, Groups), and the Enable, Grow and Protect meta-dimensions';
+
+/**
+ * The Builder's Manual: the whole framework as one document, so it leads the
+ * section as a full-width card rather than a fifth tile that sits alone.
+ * Served from public/; the size is shown because it is a 21 MB download.
+ */
+const MANUAL = {
+  title: "The Builder's Manual",
+  desc: 'The whole framework in one document, written with the builders at the Rebuild gatherings in Copenhagen, Helsinki and Paris: why rebuild, the dimensions and the research behind them, Enable, Sustain and Protect, the directory categories, finitude and social UX patterns, and how to run a review in 60 minutes.',
+  href: '/social-design-framework-builders-manual.pdf',
+  meta: 'PDF · 35 pages · A4 landscape · 21 MB',
+};
 
 const RESOURCES = [
   {
@@ -995,8 +1007,32 @@ export default function LandingView({ onStart, onReadingList }) {
         <div className="max-w-5xl mx-auto px-6 py-16">
           <h2 className="text-2xl font-normal text-dark mb-2">Learn more and workshop kits</h2>
           <p className="text-sm text-darker mb-10 max-w-xl leading-relaxed">
-            Take the framework down off the screen and work with it — present it, run it as a workshop, or read your way into the theory behind it.
+            Take the framework down off the screen and work with it — read the manual, present it, run it as a workshop, or read your way into the theory behind it.
           </p>
+
+          <a
+            href={MANUAL.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group block p-6 sm:p-8 border-2 border-dark bg-white hover:bg-lighter transition-colors"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-start gap-5 sm:gap-8">
+              <div className="w-12 h-12 bg-dark text-light flex items-center justify-center flex-shrink-0">
+                <BookMarked size={22} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold uppercase tracking-widest text-muted mb-1">Start here</p>
+                <div className="font-bold text-lg text-dark mb-2 group-hover:underline underline-offset-4">{MANUAL.title}</div>
+                <p className="text-sm text-darker leading-relaxed max-w-3xl">{MANUAL.desc}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <span className="inline-flex items-center gap-2 px-4 py-2 bg-dark text-light border-2 border-dark text-xs font-bold group-hover:bg-darker transition-colors">
+                    <Download size={13} /> Open the manual
+                  </span>
+                  <span className="text-xs text-muted">{MANUAL.meta}</span>
+                </div>
+              </div>
+            </div>
+          </a>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-0">
             {RESOURCES.map(({ icon: Icon, title, desc, href, internal }, i) => {
@@ -1015,9 +1051,10 @@ export default function LandingView({ onStart, onReadingList }) {
 
               const cls =
                 'group block text-left p-6 border-2 border-dark bg-white hover:bg-lighter transition-colors ' +
-                // collapse shared borders into single 2px rules
+                // collapse shared borders into single 2px rules; the manual
+                // card above supplies the top rule of the first row
                 (i % 2 === 1 ? 'sm:border-l-0 ' : '') +
-                (i >= 2 ? 'border-t-0 ' : '');
+                'border-t-0 ';
 
               return internal ? (
                 <button key={title} type="button" onClick={onReadingList} className={cls + 'w-full'}>
