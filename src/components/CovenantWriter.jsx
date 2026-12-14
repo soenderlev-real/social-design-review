@@ -35,9 +35,9 @@ function LetterCard({ covenant }) {
     <div className="border-2 border-dark bg-white p-6 sm:p-8">
       <h3 className="text-2xl font-normal text-dark mb-2">The {covenant.platformName} covenant</h3>
       <p className="text-xs text-muted mb-1">
-        Written with the{' '}
-        <a href={COVENANT_SOURCE.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Rebuild design covenants</a>
-        {' '}· version 1 · {covenant.date}
+        Written with the five promises of the{' '}
+        <a href={COVENANT_SOURCE.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Rebuild Covenant</a>,
+        from the Social Design Principles group at Rebuild · version 1 · {covenant.date}
       </p>
       <p className="text-xs text-muted italic mb-6">{NOT_CERTIFIED(covenant.platformName)}</p>
 
@@ -359,7 +359,7 @@ export default function CovenantWriter({ providerId, apiKey, platformDescription
                 one from the other. A covenant is worth what you can show: review it when the product changes, and update the statuses as
                 commitments come true.{' '}
                 <a href={COVENANT_SOURCE.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">
-                  About the Rebuild design covenants <ExternalLink size={10} />
+                  About the Rebuild Covenant and the Covenant Canvas <ExternalLink size={10} />
                 </a>
               </p>
             </>

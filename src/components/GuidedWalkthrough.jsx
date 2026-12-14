@@ -133,8 +133,8 @@ export default function GuidedWalkthrough({
   startConceptId = null, track = 'dimensions', onBack,
 }) {
   // Five tracks share this component: the framework dimensions, and the four
-  // reference groups (finitude principles, UI patterns, EU instruments, design
-  // covenants). Same
+  // reference groups (finitude principles, UI patterns, EU instruments, the
+  // Rebuild Covenant). Same
   // loop, different vocabulary and framing — so a new group needs no changes
   // here, only an entry in frameworkReference.js.
   const ref = track === 'dimensions' ? null : referenceTrack(track);
@@ -477,7 +477,7 @@ export default function GuidedWalkthrough({
               <GraduationCap size={16} />
             </div>
             <div>
-              <h3 className="font-bold text-dark text-sm">{ref ? `Working through the ${ref.title.toLowerCase()}` : 'Learning the Social Design Framework'}</h3>
+              <h3 className="font-bold text-dark text-sm">{ref ? `Working through ${ref.inSentence ?? `the ${ref.title.toLowerCase()}`}` : 'Learning the Social Design Framework'}</h3>
               <p className="text-xs text-muted">
                 One {UNIT} at a time · type <strong className="text-darker">wrap up</strong> whenever you want a summary
               </p>

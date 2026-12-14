@@ -352,7 +352,7 @@ export default function ReviewDashboard({ mode = 'review', providerId, apiKey, p
                 <ScrollText size={16} className="flex-shrink-0" /> Turn this into a covenant <BetaTag />
               </h3>
               <p className="text-xs text-darker mt-1 max-w-2xl leading-relaxed">
-                Write your platform's own covenant with the Rebuild design covenants, starting from what this
+                Write your platform's own covenant with the five promises of the Rebuild Covenant, starting from what this
                 {isDesignMode ? ' workshop' : ' review'} found: who you serve, then five commitments people can check. You decide
                 what goes in, and leave with a letter for people and a file for AI agents.
               </p>

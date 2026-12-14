@@ -171,7 +171,7 @@ const MODE_FEATURES = {
     { icon: Rocket,        title: 'Prototype in Lovable',   body: 'Turn what your team decided into a build brief, in one click.' },
   ],
   covenant: [
-    { icon: ScrollText,    title: 'Five commitments, in your words', body: 'Who you serve, then one commitment per Rebuild design covenant: keep, change or skip each draft.' },
+    { icon: ScrollText,    title: 'Five commitments, in your words', body: 'Who you serve, then one commitment per promise of the Rebuild Covenant: keep, change or skip each draft.' },
     { icon: ShieldCheck,   title: 'Checkable, not PR',     body: 'Every commitment names where anyone can check it and an honest status. Vague promises get pushed back.' },
     { icon: FileText,      title: 'A letter for people',   body: 'The covenant laid out as a letter, downloadable as Markdown to publish on your site.' },
     { icon: FileJson,      title: 'covenant.json for agents', body: 'The same commitments as structured data, for AI agents that read your platform.' },
@@ -541,11 +541,11 @@ export default function LandingView({ onStart, onReadingList }) {
           <p className="text-sm text-darker leading-relaxed max-w-2xl mb-8">
             Four lenses the framework brings to all {CONCEPTS.length} dimensions — the design vocabulary it
             argues for, how that has to land on a screen, where European law already requires it, and the
-            commitments Rebuild asks platforms to make.
+            five promises of the Rebuild Covenant.
           </p>
 
           <div className="border-t-2 border-dark">
-            {FRAMEWORK_REFERENCE.map(({ id, title, lede, items, source }) => {
+            {FRAMEWORK_REFERENCE.map(({ id, title, lede, items, source, origin, publication }) => {
               const open = openReference === id;
               return (
                 <div key={id} className="border-b-2 border-dark">
@@ -562,6 +562,16 @@ export default function LandingView({ onStart, onReadingList }) {
 
                   {open && (
                     <div className="px-1 pb-6 -mt-1">
+                      {origin && (
+                        <p className="text-xs text-dark font-bold leading-relaxed max-w-3xl mb-2">
+                          From {origin}
+                          {publication && (
+                            <span className="font-normal text-darker">
+                              {' '}— published in <cite>{publication.title}</cite> ({publication.edition})
+                            </span>
+                          )}
+                        </p>
+                      )}
                       <p className={`text-xs text-darker leading-relaxed max-w-3xl ${source ? 'mb-2' : 'mb-5'}`}>{lede}</p>
                       {source && (
                         <a href={source.url} target="_blank" rel="noopener noreferrer"
@@ -585,7 +595,7 @@ export default function LandingView({ onStart, onReadingList }) {
                           className="inline-flex items-center gap-2 mt-6 text-xs font-bold text-dark underline underline-offset-4 decoration-2 hover:text-rb-blue-shade transition-colors"
                         >
                           <GraduationCap size={14} className="flex-shrink-0" />
-                          Work through the {title.toLowerCase()} in a guided session
+                          Work through {REFERENCE_FACILITATION[id].inSentence ?? `the ${title.toLowerCase()}`} in a guided session
                           <ArrowRight size={13} className="flex-shrink-0" />
                         </button>
                       )}

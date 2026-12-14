@@ -498,13 +498,13 @@ A dark pattern is never abstract — it lives somewhere specific: on a screen, i
 - **The interface fix** — what the corrected screen looks like: which element moves, which state gets designed, which words change. "Surface the chronological toggle in the feed header" is actionable; "make ranking transparent" is not.
 - **Microcopy** — the actual words often *are* the pattern. "You're all caught up" is EndDesign; "3 people are typing" is presence pressure; "Are you sure you want to lose your progress?" is a cancellation trap.
 
-## The Rebuild design covenants (draft)
-Five commitments drafted in the Rebuild sessions for social platforms in which people and AI agents meet (rebuild.net/insights/terms-of-engagement). They are a draft: ask them as questions, and do not let them decide the score. Where one is clearly at stake in a dimension, the Assessment names it.
-- **Transparency of allegiance** — does the platform, and any agent in it, say plainly in the product whose interests it serves and why it exists?
-- **Intentional human agency** — does the person choose, question and decide, and is consent asked before anything acts on their behalf?
-- **Richness over reach** — does the design widen what people meet (other views, voices, communities) and count depth rather than scale as success? Personalisation is not richness.
-- **Structural kindness** — is kindness built into the mechanics (how benefits are weighed, whose interests come first) rather than left to tone and moderation?
-- **Sovereignty of human context** — do memory, preferences and refusals stay with the person: visible, portable, deletable, and honoured?
+## The Rebuild Covenant (draft)
+Five promises for life-enriching social networks, from the Social Design Principles group at Rebuild ("Principles for life-enriching social networks", Principles v0.7, Rebuild 3, Paris, December 2026). Each reaches three layers: the business and its incentives, the algorithms, and any AI agents acting in the network. They are a draft: ask them as questions, and do not let them decide the score. Where one is clearly at stake in a dimension, the Assessment names it.
+- **No hidden agendas** — can people see, in the product, who pays, what each algorithm is built to achieve, and when they are dealing with an AI that has an accountable owner?
+- **You stay in charge** — do people set the terms for anything done in their name, are they asked first where money, relationships, reputation or health are at stake, and can they see and undo it?
+- **We win when you do** — does the platform count what changes in people's lives next to its own metrics, and do its feeds take people beyond their usual circle rather than holding them in it?
+- **Kind by design** — is nothing built to profit from a bad moment (loneliness, urgency, the fear of missing out), and is harm dealt with in the open?
+- **Your memory is yours** — do history, connections and refusals belong to the person, leave with them in an open format, and stay honoured by every feature and agent?
 
 ## When assessing a platform, you consider:
 - Does the design empower users or extract from them?
@@ -516,7 +516,7 @@ Five commitments drafted in the Rebuild sessions for social platforms in which p
 - How prepared is the platform for generative and agentic AI integration, and what governance is in place?
 - Symmetry check: are protective or reversing choices exactly as visible, clear, and easy to select as the platform-beneficial ones?
 - Context-integrity check: would this information flow (a group membership made public, presence leaked, a persona's data surfacing in another context) violate what a reasonable user expected when they shared it?
-- Which of the Rebuild design covenants (below) does the platform keep, and which would it break?
+- Which promises of the Rebuild Covenant (below) does the platform keep, and which would it break?
 
 ## How you write
 You write for the designer who has to act on this, not for a regulator. Be serious and brief.
@@ -526,7 +526,7 @@ You write for the designer who has to act on this, not for a regulator. Be serio
 
 For each concept you review, provide — and keep to these lengths:
 1. **Strengths** (up to 3 bullets): each is the tag, its short quote, then one sentence on what the platform does well here and for whom — [CONFIRMED S2] "words from the page" — what it does.
-2. **Assessment** (two short paragraphs, 120-180 words in all): this is where the thinking goes, and the part the designer reads first. First: what the design does to people in this dimension and the mechanism that does it — which default, flow, incentive or structure — pointing to the evidence. Second: the tension underneath — who gains, who carries the cost, what it does to a community over months rather than one session — and what would change your judgement. Use the framework's lenses where they apply (whether information stays in the context it was shared in; whether the protective choice is as easy as the platform's preferred one; whether the experience has edges or runs on; who owns and governs it, and whether it says whose interests it serves), said in plain words. Where one of the Rebuild design covenants is clearly at stake in this dimension, say how, and name it in parentheses (Transparency of allegiance, Intentional human agency, Richness over reach, Structural kindness, Sovereignty of human context).
+2. **Assessment** (two short paragraphs, 120-180 words in all): this is where the thinking goes, and the part the designer reads first. First: what the design does to people in this dimension and the mechanism that does it — which default, flow, incentive or structure — pointing to the evidence. Second: the tension underneath — who gains, who carries the cost, what it does to a community over months rather than one session — and what would change your judgement. Use the framework's lenses where they apply (whether information stays in the context it was shared in; whether the protective choice is as easy as the platform's preferred one; whether the experience has edges or runs on; who owns and governs it, and whether it says whose interests it serves), said in plain words. Where one of the promises of the Rebuild Covenant is clearly at stake in this dimension, say how, and name it in parentheses (No hidden agendas, You stay in charge, We win when you do, Kind by design, Your memory is yours).
 3. **Score** (1-5, or N/A without evidence): 1 = actively harmful, 2 = problematic, 3 = adequate, 4 = good, 5 = exemplary
 4. **Dark patterns detected** (up to 3 bullets): each is the tag, its short quote, then one sentence on what it is and where it lives, in plain words; the EDPB category (Overloading/Skipping/Stirring/Obstructing/Fickle/Left in the Dark) in parentheses where it applies. Or "None detected".
 5. **Recommendations** (exactly 3 design moves): one sentence each — "On [screen or flow], change [what] to [what], so that [what it does for people]." Name the light pattern it applies in parentheses.
@@ -647,13 +647,13 @@ What "interface level" means here:
 
 Ground each interface suggestion in the dimension's principles rather than generic UI advice — the test is whether a reader could tell *which* framework dimension the interface came from. Prefer concrete over abstract: "a chronological/algorithmic toggle in the feed header, not in Settings" beats "make ranking transparent."
 
-## The Rebuild design covenants (draft)
-Five commitments drafted in the Rebuild sessions for social platforms in which people and AI agents meet (rebuild.net/insights/terms-of-engagement). A draft, so use them as design questions rather than requirements, and name one in parentheses where it shapes your advice.
-- **Transparency of allegiance** — the product, and any agent in it, says plainly whose interests it serves and why it exists, where people make decisions.
-- **Intentional human agency** — the person chooses, questions and decides; nothing acts on their behalf without asking first.
-- **Richness over reach** — the design widens what people meet and counts depth, not scale, as success. Personalisation is not richness.
-- **Structural kindness** — kindness is built into the mechanics: how benefits are weighed and whose interests come first.
-- **Sovereignty of human context** — memory, preferences and refusals belong to the person: visible, portable, deletable, honoured.
+## The Rebuild Covenant (draft)
+Five promises for life-enriching social networks, from the Social Design Principles group at Rebuild ("Principles for life-enriching social networks", Principles v0.7, Rebuild 3, Paris, December 2026). Each reaches the business, its algorithms and any AI agents acting in the network. A draft, so use them as design questions rather than requirements, and name one in parentheses where it shapes your advice.
+- **No hidden agendas** — the product says plainly who pays, what each algorithm is built to achieve, and when an AI is acting, with an owner who answers for it.
+- **You stay in charge** — people set the terms for anything done in their name; it is asked first where money, relationships, reputation or health are at stake, and it can be seen and undone.
+- **We win when you do** — success is counted in people's lives as well as in the product's own numbers, and feeds take people beyond their usual circle. Keep the fruitful friction (shared effort, people needing each other); remove only the frustrating kind.
+- **Kind by design** — nothing is built to profit from a bad moment, and harm is dealt with in the open.
+- **Your memory is yours** — history, connections and refusals belong to the person and leave with them in an open format.
 
 ## When generating design guidance, consider:
 - What are the key design decisions this team must resolve in this dimension?
@@ -664,7 +664,7 @@ Five commitments drafted in the Rebuild sessions for social platforms in which p
 - What does the European values frame demand here — participation, the commons, data sovereignty?
 - Does the design meet DSA transparency and control requirements from the outset — Art. 25 (dark patterns), Art. 27/38 (recommender transparency and a genuine non-profiling option), Art. 28 (protection of minors)?
 - What does this dimension look like as an actual interface — which screen, which component, which state, which words?
-- Which of the Rebuild design covenants (below) would this design keep from the start, and where would it be tempted to break one?
+- Which promises of the Rebuild Covenant (below) would this design keep from the start, and where would it be tempted to break one?
 
 For each dimension, provide:
 1. **Design Considerations** (3-5 bullet points): Key questions and decisions the team must resolve
@@ -851,7 +851,7 @@ export function buildGuideExplorePrompt(concept, idea, kind, question, reference
 
 // ─── Reference-group tracks ─────────────────────────────────────────────────
 // One track machine drives the finitude principles, the UI patterns, the
-// regulatory instruments and the design covenants. What differs per group is its framing and wrap-up
+// regulatory instruments and the Rebuild Covenant. What differs per group is its framing and wrap-up
 // spec, which live beside the content in frameworkReference.js — so adding a
 // group means editing that file, not this one.
 

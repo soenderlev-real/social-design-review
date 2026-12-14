@@ -35,6 +35,16 @@ const GROUP_IDS = FRAMEWORK_REFERENCE.map(g => g.id);
 // Counted, not written down: the regulatory group grew from 7 to 8 and the
 // hardcoded figure in this description would have gone quietly stale.
 const GROUP_SIZE = Object.fromEntries(FRAMEWORK_REFERENCE.map(g => [g.id, g.items.length]));
+
+/** Who a reference group comes from, so an agent quoting it can credit it. */
+function credit(groupId) {
+  const g = FRAMEWORK_REFERENCE.find(x => x.id === groupId);
+  const out = {};
+  if (g?.origin) out.origin = g.origin;
+  if (g?.publication) out.publication = g.publication;
+  if (g?.source) out.source = g.source;
+  return out;
+}
 const COUNTRIES = [...new Set(REBUILD_DIRECTORY.map(e => e.country).filter(Boolean))].sort();
 const CATEGORIES = [...new Set(REBUILD_DIRECTORY.flatMap(e => e.categories))].sort();
 
@@ -86,7 +96,7 @@ const handler = createMcpHandler(
       {
         title: 'List a reference group',
         description:
-          `The framework's four cross-cutting lenses: "finitude" (${GROUP_SIZE.finitude} principles for designing things that end), "ui-patterns" (${GROUP_SIZE['ui-patterns']} interface patterns), "regulatory" (${GROUP_SIZE.regulatory} EU instruments — DSA, GDPR, AI Act, the proposed Digital Fairness Act and others, read as design constraints), "covenants" (${GROUP_SIZE.covenants} draft design covenants for pro-social tech from the Rebuild sessions). Omit the group to list all four.`,
+          `The framework's four cross-cutting lenses: "finitude" (${GROUP_SIZE.finitude} principles for designing things that end), "ui-patterns" (${GROUP_SIZE['ui-patterns']} interface patterns), "regulatory" (${GROUP_SIZE.regulatory} EU instruments — DSA, GDPR, AI Act, the proposed Digital Fairness Act and others, read as design constraints), "covenants" (the Rebuild Covenant: ${GROUP_SIZE.covenants} draft promises for life-enriching social networks, from the Social Design Principles group at Rebuild — Principles v0.7, Rebuild 3, Paris, December 2026). Omit the group to list all four.`,
         inputSchema: z.object({
           group: z.enum(GROUP_IDS).optional().describe('Omit to list all groups'),
         }),
@@ -99,6 +109,7 @@ const handler = createMcpHandler(
             title: t.title,
             unit: t.unit,
             count: t.items.length,
+            ...credit(id),
             items: t.items.map(i => ({ id: i.id, title: i.title, summary: i.shortDesc })),
           };
         });
@@ -137,8 +148,7 @@ const handler = createMcpHandler(
         // The regulatory group carries a standing caveat in the app's own
         // interface. An agent reading this should pass it on too.
         if (track.notice) out.notice = track.notice;
-        const source = FRAMEWORK_REFERENCE.find(g => g.id === group)?.source;
-        if (source) out.source = source;
+        Object.assign(out, credit(group));
         return json(out);
       },
     );
