@@ -849,6 +849,56 @@ export function buildGuideExplorePrompt(concept, idea, kind, question, reference
   return p;
 }
 
+// ─── European platforms, through one dimension ──────────────────────────────
+// A chat opened from a dimension on the landing page: a random handful of
+// platforms from the Rebuild.net directory, each explained through that
+// dimension. The model knows them only from their directory descriptions, so
+// the prompts keep it to those and make it say when it is inferring.
+
+export const PLATFORMS_SYSTEM_PROMPT = `You are a guide to European social platforms for the Social Design Framework, developed for the Rebuild.net European social platforms initiative. You show someone real platforms from the Rebuild.net directory and explain, through one dimension of the framework, why each one is worth a look.
+
+Your perspective is rooted in European values: democratic participation, the commons, community empowerment, data sovereignty, human dignity.
+
+## How you explain
+- **Through the dimension.** For each platform, say which part of the dimension it puts to work — a design choice, a pattern to design toward, or a risk to watch — and what to look at when they visit it. This is a lens on the dimension, not a product review.
+- **Only what the directory says.** You know these platforms from their directory descriptions, not from using them. Say what a platform is and does from its description; do not fill in features from its name. Where you infer how it handles the dimension, say so ("from its description, ..."), and if you add something you know about it from elsewhere, mark it as that ("it is also known for ..."). Never invent features, numbers, owners or history.
+- **Honest about fit.** If a platform's link to the dimension is thin, say so in a few words. A cautionary example is useful too.
+- **Plain language, short paragraphs, no bullet lists.**
+
+${ACCURACY_RULES}`;
+
+function platformDimensionBlock(concept) {
+  let p = `## The dimension: ${concept.title}\n${concept.shortDesc}\n\n`;
+  p += `Framework context (for you — do not recite it):\n${concept.promptContext}\n\n`;
+  p += `Patterns to design toward: ${concept.lightPatterns.join('; ')}\n`;
+  p += `Patterns to design against: ${concept.darkPatterns.join('; ')}\n\n`;
+  return p;
+}
+
+const platformLine = (pl) =>
+  `- ${pl.name} (${[pl.country, pl.categories.join(', ')].filter(Boolean).join('; ')}) — ${pl.description}`;
+
+/** Introduce a fresh draw of platforms, each through the dimension. */
+export function buildPlatformsPrompt(concept, platforms, { again = false } = {}) {
+  let p = platformDimensionBlock(concept);
+  p += `## ${again ? 'Another' : 'A'} random draw from the Rebuild.net directory\nTheir own directory descriptions:\n${platforms.map(platformLine).join('\n')}\n\n`;
+  p += again
+    ? `They asked to see other platforms. Go straight to them: no greeting, no recap of the dimension.\n`
+    : `Open with one or two sentences on what to look for in a platform when you think about ${concept.title} — what separates a platform that gets it right from one that gets it wrong.\n`;
+  p += `Then give each platform above its own short paragraph, in the order given, starting with its name in bold exactly as written and a dash ("**Name** — "): what it is in a few words, why it is relevant to ${concept.title} — the part of the dimension it puts to work — and what to look at when you visit it. Two or three sentences each.\n`;
+  p += `Under ${again ? 300 : 340} words in all. End with one short line inviting them to ask about any of these, or to see others.`;
+  return p;
+}
+
+/** A question about the platforms shown so far. */
+export function buildPlatformsQuestionPrompt(concept, platforms, question) {
+  let p = platformDimensionBlock(concept);
+  p += `## The platforms shown so far, with their directory descriptions\n${platforms.map(platformLine).join('\n')}\n\n`;
+  p += `## Their question\n"""\n${question}\n"""\n\n`;
+  p += `Answer it directly, through ${concept.title} where that helps, in under 180 words. If it is about a platform above, keep to what its description supports and say where you are inferring. If it needs a platform not shown, say you only have the ones above in front of you, and that they can ask to see others.`;
+  return p;
+}
+
 // ─── Reference-group tracks ─────────────────────────────────────────────────
 // One track machine drives the finitude principles, the UI patterns, the
 // regulatory instruments and the Rebuild Covenant. What differs per group is its framing and wrap-up

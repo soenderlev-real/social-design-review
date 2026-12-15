@@ -828,10 +828,23 @@ function keywordHits(conceptId, p) {
  * then ones that list the category first; a country already shown waits until
  * the others have had a turn. The order is stable per dimension, like
  * platformsForConcept.
+ *
+ * random: a fresh draw each call, still from the relevant end — platforms whose
+ * description speaks to the dimension are shuffled and offered first, the rest
+ * only once those run out. exclude: names already shown, for "show me others".
  */
-export function platformsAcrossCategories(conceptId, limit = 8) {
+export function platformsAcrossCategories(conceptId, limit = 8, { random = false, exclude = [] } = {}) {
   const wanted = DIMENSION_CATEGORIES[conceptId] || [];
   if (!wanted.length) return platformsForConcept(conceptId, limit);
+  const skip = new Set(exclude);
+  const shuffle = (rows) => {
+    const a = rows.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
 
   const salt = (name) => {
     let h = 0;
@@ -839,11 +852,21 @@ export function platformsAcrossCategories(conceptId, limit = 8) {
     for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
     return h;
   };
-  const pools = wanted.map(cat => REBUILD_DIRECTORY
-    .filter(p => p.categories.includes(cat))
-    .map(p => ({ p, hits: keywordHits(conceptId, p) }))
-    .sort((a, b) => (b.hits - a.hits) || ((b.p.categories[0] === cat) - (a.p.categories[0] === cat)) || (salt(a.p.name) - salt(b.p.name)))
-    .map(x => x.p));
+  const pools = wanted.map(cat => {
+    const rows = REBUILD_DIRECTORY
+      .filter(p => p.categories.includes(cat) && !skip.has(p.name))
+      .map(p => ({ p, hits: keywordHits(conceptId, p), primary: p.categories[0] === cat }));
+    if (random) {
+      return [
+        ...shuffle(rows.filter(x => x.hits > 0)),
+        ...shuffle(rows.filter(x => !x.hits && x.primary)),
+        ...shuffle(rows.filter(x => !x.hits && !x.primary)),
+      ].map(x => x.p);
+    }
+    return rows
+      .sort((a, b) => (b.hits - a.hits) || (b.primary - a.primary) || (salt(a.p.name) - salt(b.p.name)))
+      .map(x => x.p);
+  });
 
   const picked = [];
   const used = new Set();

@@ -3,6 +3,7 @@ import LandingView from './components/LandingView';
 import ReviewDashboard from './components/ReviewDashboard';
 import GuidedWalkthrough from './components/GuidedWalkthrough';
 import CovenantWriter from './components/CovenantWriter';
+import PlatformsChat from './components/PlatformsChat';
 import InstructionsView from './components/InstructionsView';
 import ReadingListView from './components/ReadingListView';
 import Header from './components/Header';
@@ -34,7 +35,7 @@ export default function App() {
 
   useEffect(() => {
     function onHashChange() {
-      setView(v => (v === 'review' || v === 'guide' || v === 'covenant' ? v : viewFromHash()));
+      setView(v => (v === 'review' || v === 'guide' || v === 'covenant' || v === 'platforms' ? v : viewFromHash()));
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -43,7 +44,14 @@ export default function App() {
   function handleStartReview(cfg) {
     setCovenantSeed(null);
     setConfig(cfg);
-    setView(cfg.mode === 'guide' ? 'guide' : cfg.mode === 'covenant' ? 'covenant' : 'review');
+    setView(cfg.mode === 'guide' ? 'guide' : cfg.mode === 'covenant' ? 'covenant' : cfg.mode === 'platforms' ? 'platforms' : 'review');
+    // Opened from deep in the landing page; the chat starts at its top.
+    if (cfg.mode === 'platforms') window.scrollTo(0, 0);
+  }
+
+  /** From the platforms chat into a guided session on the same dimension. */
+  function handleGuidedFromPlatforms(startConceptId) {
+    handleStartReview({ ...config, mode: 'guide', startConceptId, track: 'dimensions' });
   }
 
   function handleStartCovenantFromReview(seed) {
@@ -96,6 +104,17 @@ export default function App() {
             startConceptId={config.startConceptId}
             track={config.track}
             onBack={handleBackToLanding}
+          />
+        )}
+        {view === 'platforms' && (
+          <PlatformsChat
+            key={config.startConceptId}
+            conceptId={config.startConceptId}
+            providerId={config.providerId}
+            apiKey={config.apiKey}
+            ollamaConfig={config.ollamaConfig}
+            onBack={handleBackToLanding}
+            onStartGuided={handleGuidedFromPlatforms}
           />
         )}
         {view === 'covenant' && (
